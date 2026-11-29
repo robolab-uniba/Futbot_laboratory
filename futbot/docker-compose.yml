@@ -1,0 +1,81 @@
+# =============================================================================
+#  futbot - avvio del container
+# =============================================================================
+#  Costruzione (una volta sola, circa 10 minuti):
+#      docker compose build
+#
+#  Prima del primo avvio, crea la cartella exchange nella tua home:
+#      Linux e macOS:        mkdir -p ~/exchange
+#      Windows, PowerShell:  mkdir -Force $HOME\exchange
+#
+#  Avvio:
+#      docker compose up -d
+#      poi apri http://localhost:6080
+#
+#  Arresto:
+#      docker compose down
+# =============================================================================
+
+services:
+  futbot:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    image: futbot:harmonic
+    container_name: futbot
+    # nome della macchina nel prompt:  user@futbot:~/ws$
+    hostname: futbot
+
+    # Costruisci sempre in locale, non cercare l'immagine su Docker Hub.
+    # Senza questa riga, "docker compose up" prova prima a scaricare
+    # futbot:harmonic e stampa un allarmante "pull access denied" prima di
+    # ripiegare sulla build. Il messaggio e' innocuo ma spaventa.
+    pull_policy: build
+
+    ports:
+      - "6080:6080"
+
+    environment:
+      # Risoluzione del desktop. Piu' piccola = piu' fluida nel browser.
+      # Su una macchina lenta vale la pena provare 1280x800 o 1024x768.
+      - VNC_RESOLUTION=1440x900
+      - LIBGL_ALWAYS_SOFTWARE=1
+      - ROS_DOMAIN_ID=42
+
+    # Gazebo usa memoria condivisa fra i suoi processi: con il default di
+    # 64 MB la simulazione parte male o non parte.
+    shm_size: "512m"
+
+    # Su Ubuntu 22.04 con versioni di Docker non recentissime il profilo
+    # seccomp predefinito blocca alcune chiamate di sistema usate dalle
+    # librerie grafiche. Se la tua installazione e' aggiornata puoi
+    # commentare queste due righe.
+    security_opt:
+      - seccomp:unconfined
+
+    stdin_open: true
+    tty: true
+
+    volumes:
+      # --- La cartella exchange -------------------------------------------
+      # La cartella "exchange" nella home del tuo computer compare dentro
+      # il container nella home dell'utente, /home/user/exchange: ~/exchange
+      # da tutte e due le parti. Quello che ci metti dal tuo computer si
+      # vede subito dentro, e quello che crei dentro resta sul tuo computer
+      # anche dopo "docker compose down".
+      # La tilde vale su tutti i sistemi: /home/NOME su Linux,
+      # /Users/NOME su macOS, C:\Users\NOME su Windows.
+      # Creala prima del primo avvio: se manca Docker la crea da solo, ma
+      # su Linux la crea di proprieta' di root, e l'utente del container
+      # non puo' scriverci.
+      # Per renderla di sola lettura dentro il container, aggiungi :ro in
+      # fondo alla riga.
+      - ~/exchange:/home/user/exchange
+
+      # --- Per modificare il codice del progetto senza ricostruire --------
+      # Togli il commento alla riga seguente: la cartella locale ws/src
+      # sostituisce quella interna. Dopo ogni modifica, nel container:
+      #     cd ~/ws && colcon build && source install/setup.bash
+      # - ./ws/src:/home/user/ws/src:rw
+
+    restart: unless-stopped

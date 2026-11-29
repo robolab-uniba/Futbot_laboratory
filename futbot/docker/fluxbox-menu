@@ -1,0 +1,9 @@
+[begin] (futbot)
+  [nop] (I comandi si danno dal terminale)
+  [nop] (del tuo computer:)
+  [nop] (docker compose exec futbot bash)
+  [separator]
+  [workspaces] (Scrivanie)
+  [reconfig] (Ricarica la configurazione)
+  [restart] (Riavvia fluxbox)
+[end]

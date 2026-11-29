@@ -1,0 +1,15 @@
+#!/bin/sh
+# ---------------------------------------------------------------------------
+# Sostituto di fbsetbg per questo container.
+#
+# All'avvio fluxbox chiama fbsetbg per mettere uno sfondo. L'originale cerca
+# un programma fra una lunga lista e, se non lo trova, apre una finestra di
+# avviso. Qui si usa direttamente feh con l'immagine del progetto, e se
+# qualcosa manca si ripiega su un colore pieno, senza avvisi.
+# Sta in /usr/local/bin, che nel PATH precede /usr/bin.
+# ---------------------------------------------------------------------------
+IMG=/usr/share/futbot/wallpaper.png
+if command -v feh >/dev/null 2>&1 && [ -f "$IMG" ]; then
+    exec feh --no-fehbg --bg-fill "$IMG"
+fi
+exec xsetroot -solid "#0E2A1C"

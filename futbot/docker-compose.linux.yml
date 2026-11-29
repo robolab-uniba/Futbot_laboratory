@@ -1,0 +1,64 @@
+# =============================================================================
+#  futbot - variante per Linux: finestre native, scheda video, niente VNC
+# =============================================================================
+#  SOLO PER LINUX. Su Windows e macOS non funziona: li' Docker gira dentro
+#  una macchina virtuale che non vede ne' lo schermo ne' la scheda video,
+#  e il percorso giusto e' il desktop nel browser (docker-compose.yml da solo).
+#
+#  Rispetto al percorso con il browser cambia tre cose:
+#    1. Gazebo e RViz si aprono come finestre normali sulla tua scrivania,
+#       attraverso il server grafico del tuo Linux;
+#    2. il disegno lo fa la scheda video, non la CPU;
+#    3. dentro il container non parte nessun desktop virtuale: niente Xvfb,
+#       niente VNC, niente browser. I terminali sono quelli del tuo Linux.
+#
+#  USO
+#    xhost +local:docker          # una volta per sessione grafica
+#    docker compose -f docker-compose.yml -f docker-compose.linux.yml up -d
+#    docker compose exec futbot bash
+#    ros2 launch futbot match.launch.py
+#
+#  Solo "up" ha bisogno dei due -f. Gli altri comandi (exec, down, logs)
+#  funzionano anche con il file principale da solo.
+#
+#  Questo file usa la scheda video INTEGRATA (Intel o AMD) attraverso
+#  /dev/dri. Per usare la NVIDIA si aggiunge docker-compose.nvidia.yml.
+#
+#  Per sapere chi sta disegnando:
+#    docker compose exec futbot bash -c "glxinfo -B | grep -i 'renderer'"
+#  Se compare Intel o AMD e' la integrata. Se compare llvmpipe sta
+#  disegnando la CPU: succede quando la sola scheda e' una NVIDIA con il
+#  driver proprietario. Funziona lo stesso; per usarla davvero serve
+#  docker-compose.nvidia.yml.
+# =============================================================================
+
+services:
+  futbot:
+
+    # niente desktop virtuale: il container resta acceso e basta, i
+    # programmi grafici si aprono sul tuo schermo
+    command: ["sleep", "infinity"]
+
+    environment:
+      - FUTBOT_MODE=native
+      # lo schermo e' quello del tuo Linux, non quello virtuale
+      - DISPLAY=${DISPLAY}
+      # disegno con la scheda video
+      - LIBGL_ALWAYS_SOFTWARE=0
+      - QT_X11_NO_MITSHM=1
+
+    volumes:
+      # il canale con il server grafico del tuo Linux
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+
+    devices:
+      # la scheda video. Su un portatile con grafica ibrida e' la integrata
+      # Intel o AMD, che per Gazebo basta e avanza.
+      - /dev/dri:/dev/dri
+
+    # memoria condivisa con il server grafico: evita errori di disegno
+    # con alcune combinazioni di driver
+    ipc: host
+
+    # Per disegnare con la scheda NVIDIA invece che con la integrata si
+    # aggiunge un terzo file: docker-compose.nvidia.yml

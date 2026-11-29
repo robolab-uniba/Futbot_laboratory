@@ -1,0 +1,45 @@
+# =============================================================================
+#  futbot - Linux con la scheda NVIDIA
+# =============================================================================
+#  Si usa INSIEME a docker-compose.linux.yml, come terzo file:
+#
+#    xhost +local:docker
+#    docker compose -f docker-compose.yml -f docker-compose.linux.yml \
+#                   -f docker-compose.nvidia.yml up -d
+#
+#  PREREQUISITI SUL TUO LINUX
+#    1. il driver proprietario NVIDIA:  nvidia-smi  deve rispondere
+#    2. il NVIDIA Container Toolkit installato e collegato a Docker
+#       (comandi nella guida, sezione "Avviare", scheda Linux)
+#    3. la prova:  docker run --rm --gpus all ubuntu nvidia-smi
+#       deve stampare la tabella con la tua scheda
+#  Senza il punto 2 la composizione fallisce all'avvio con un errore
+#  sul driver "nvidia": e' il segnale che il toolkit manca.
+#
+#  PORTATILI CON DUE SCHEDE (integrata + NVIDIA)
+#  Di solito lo schermo e' collegato alla integrata. Le due variabili
+#  __NV_PRIME_RENDER_OFFLOAD e __GLX_VENDOR_LIBRARY_NAME chiedono al driver
+#  NVIDIA di disegnare comunque, e di passare l'immagine alla integrata per
+#  mostrarla ("PRIME render offload"). Sui computer con la sola NVIDIA non
+#  fanno danni.
+#
+#  Verifica:
+#    docker compose exec futbot bash -c "glxinfo -B | grep -i renderer"
+#  deve nominare la tua NVIDIA, per esempio "NVIDIA GeForce RTX ...".
+# =============================================================================
+
+services:
+  futbot:
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=all
+      - __NV_PRIME_RENDER_OFFLOAD=1
+      - __GLX_VENDOR_LIBRARY_NAME=nvidia
+
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu, graphics, display, utility, compute]

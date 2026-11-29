@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>futbot — partita di calcio teleoperata in ROS 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;600;700&family=Barlow:ital,wght@0,400;0,500;0,600;1,400&family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --pitch-dark:#092A1A;
+  --pitch:#0F4628;
+  --pitch-lite:#135734;
+  --chalk:#F7F9F4;
+  --ink:#0C120E;
+  --ink-2:#44514A;
+  --ink-3:#7A887F;
+  --rule:#DCE3D8;
+  --card:#FFFFFF;
+
+  /* un colore per concetto, tenuto coerente in tutto il documento */
+  --topic:#2B4FD8;
+  --service:#C98500;
+  --action:#0F4628;
+
+  --term:#0A0F0C;
+  --term-ink:#DCE5DC;
+
+  --display:"Oswald",system-ui,sans-serif;
+  --body:"Barlow",system-ui,sans-serif;
+  --mono:"Roboto Mono",ui-monospace,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{
+  margin:0;
+  background:var(--chalk);
+  color:var(--ink);
+  font-family:var(--body);
+  font-size:17.5px;
+  line-height:1.6;
+}
+.wrap{max-width:900px;margin:0 auto;padding:0 26px}
+code{
+  font-family:var(--mono);
+  font-size:.86em;
+  background:#E9EEE6;
+  padding:1px 5px;
+  border-radius:3px;
+  white-space:nowrap;
+}
+a{color:var(--topic)}
+
+h2{
+  font-family:var(--display);
+  font-weight:600;
+  font-size:30px;
+  letter-spacing:.005em;
+  text-transform:uppercase;
+  margin:0 0 6px;
+  line-height:1.1;
+}
+h3{
+  font-family:var(--display);
+  font-weight:500;
+  font-size:21px;
+  text-transform:uppercase;
+  letter-spacing:.02em;
+  margin:34px 0 10px;
+}
+p{margin:0 0 15px;max-width:66ch}
+ul,ol{max-width:66ch;padding-left:22px}
+li{margin-bottom:7px}
+
+/* ===================== TESTATA: righe di prato tagliato ================= */
+header.hero{
+  background:
+    repeating-linear-gradient(90deg,
+      var(--pitch) 0 54px,
+      var(--pitch-lite) 54px 108px);
+  color:var(--chalk);
+  padding:0;
+  position:relative;
+  overflow:hidden;
+  border-bottom:5px solid var(--chalk);
+}
+header.hero::after{
+  /* linea di metà campo e cerchio, in gesso */
+  content:"";
+  position:absolute;
+  inset:0;
+  background:
+    linear-gradient(90deg, transparent calc(50% - 1px), rgba(255,255,255,.22) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)),
+    radial-gradient(circle at 50% 50%, transparent 86px, rgba(255,255,255,.2) 86px 88px, transparent 88px);
+  pointer-events:none;
+}
+.hero-in{position:relative;z-index:1;padding:78px 0 56px}
+.kicker{
+  font-family:var(--mono);
+  font-size:11px;
+  letter-spacing:.26em;
+  text-transform:uppercase;
+  color:#9FD2B4;
+  margin:0 0 20px;
+}
+header.hero h1{
+  font-family:var(--display);
+  font-weight:700;
+  font-size:clamp(44px,9vw,92px);
+  line-height:.92;
+  letter-spacing:-.01em;
+  text-transform:uppercase;
+  margin:0 0 20px;
+  max-width:15ch;
+}
+header.hero h1 span{
+  display:block;
+  font-weight:300;
+  font-size:.42em;
+  letter-spacing:.06em;
+  color:#B8DCC6;
+  margin-top:14px;
+  text-transform:none;
+}
+.hero-lead{
+  font-size:20px;
+  max-width:56ch;
+  color:#DCEBE1;
+  margin:0;
+}
+
+/* ===================== SEZIONI ========================================= */
+section{padding:56px 0 8px;border-top:1px solid var(--rule)}
+section:first-of-type{border-top:0}
+.lead{color:var(--ink-2);max-width:60ch;margin:0 0 26px;font-size:18.5px}
+
+.sec-no{
+  font-family:var(--mono);
+  font-size:11px;
+  letter-spacing:.2em;
+  text-transform:uppercase;
+  color:var(--ink-3);
+  display:block;
+  margin-bottom:10px;
+}
+
+/* ===================== TABELLE ========================================= */
+table{width:100%;border-collapse:collapse;margin:0 0 26px;font-size:17px}
+th{
+  text-align:left;
+  font-family:var(--mono);
+  font-size:10px;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  color:var(--ink-3);
+  font-weight:400;
+  padding:0 16px 10px 0;
+  border-bottom:2px solid var(--ink);
+}
+td{padding:13px 16px 13px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+td:first-child{font-weight:600;width:34%}
+tbody tr:last-child td{border-bottom:0}
+
+/* ===================== BLOCCHI COMANDO ================================= */
+.cmd{background:var(--term);margin:0 0 18px;border-left:4px solid var(--pitch-lite)}
+.cmd-head{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:8px 14px;border-bottom:1px solid rgba(255,255,255,.1);
+}
+.cmd-where{
+  font-family:var(--mono);font-size:10px;letter-spacing:.16em;
+  text-transform:uppercase;color:#7E9487;
+}
+.copy{
+  font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;
+  background:transparent;border:1px solid rgba(255,255,255,.28);
+  color:#9FD2B4;padding:4px 11px;cursor:pointer;
+  transition:background .15s,color .15s;
+}
+.copy:hover{background:#9FD2B4;color:var(--term)}
+.copy:focus-visible{outline:2px solid #9FD2B4;outline-offset:2px}
+.cmd pre{
+  margin:0;padding:14px;overflow-x:auto;
+  font-family:var(--mono);font-size:14px;line-height:1.75;color:var(--term-ink);
+}
+
+/* ===================== SCHEDE SISTEMA OPERATIVO ======================== */
+.ostabs{display:flex;gap:0;margin:0 0 28px;border-bottom:2px solid var(--ink);flex-wrap:wrap}
+.ostab{
+  font-family:var(--display);font-weight:500;font-size:17px;
+  text-transform:uppercase;letter-spacing:.04em;
+  background:transparent;border:0;border-bottom:4px solid transparent;
+  padding:11px 20px;cursor:pointer;color:var(--ink-3);
+  margin-bottom:-2px;
+}
+.ostab:hover{color:var(--ink)}
+.ostab:focus-visible{outline:2px solid var(--topic);outline-offset:-2px}
+.ostab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--pitch)}
+.ospanel[hidden]{display:none}
+.ostabs.sub{margin:20px 0 22px;border-bottom-width:1px}
+.ostabs.sub .ostab{font-size:14px;padding:9px 16px;margin-bottom:-1px;border-bottom-width:3px}
+.ospanel h4.sub{font-family:var(--display);font-weight:500;font-size:17px;text-transform:uppercase;letter-spacing:.02em;margin:26px 0 8px}
+
+/* ===================== NOTE ============================================ */
+.note{
+  border-left:4px solid var(--service);
+  background:#FDF7E8;
+  padding:15px 19px;margin:0 0 20px;max-width:66ch;
+}
+.note .lab{
+  font-family:var(--mono);font-size:10px;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--service);display:block;margin-bottom:6px;
+}
+.note p{margin:0;max-width:none;font-size:16.5px}
+
+/* ===================== TASTI =========================================== */
+kbd{
+  font-family:var(--mono);font-size:12.5px;font-weight:500;
+  background:var(--card);
+  border:1px solid #C3CCBF;
+  border-bottom-width:3px;
+  border-radius:5px;
+  padding:5px 9px;
+  min-width:30px;
+  text-align:center;
+  color:var(--ink);
+}
+
+/* ===================== ALBERO FILE ===================================== */
+.tree{
+  background:var(--card);border:1px solid var(--rule);
+  padding:20px 22px;margin:0 0 26px;overflow-x:auto;
+}
+.tree pre{
+  margin:0;font-family:var(--mono);font-size:13.5px;line-height:1.75;color:var(--ink-2);
+}
+
+footer{
+  background:var(--pitch-dark);color:#9FD2B4;
+  margin-top:60px;padding:28px 0;
+  font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+}
+
+@media (max-width:640px){
+  body{font-size:16.5px}
+  .wrap{padding:0 18px}
+  .hero-in{padding:52px 0 40px}
+  header.hero::after{background:none}
+  h2{font-size:25px}
+  table,thead,tbody,tr,td,th{display:block}
+  thead{display:none}
+  td{border-bottom:0;padding:2px 0}
+  td:first-child{width:auto;margin-bottom:3px}
+  tr{border-bottom:1px solid var(--rule);padding:14px 0;display:block}
+  tbody tr:last-child{border-bottom:0}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap hero-in">
+    <p class="kicker">Laboratorio di robotica · ROS 2 Humble · Gazebo Harmonic</p>
+    <h1>futbot<span>Partita di calcio teleoperata in ROS 2</span></h1>
+    <p class="hero-lead">Due robot calciatori, un campo con porte e una palla, simulati in Gazebo Sim. Ogni robot ha una telecamera negli occhi e una testa che si muove su due assi: quello che vede il robot si guarda in RViz.</p>
+  </div>
+</header>
+
+<div class="wrap">
+
+<!-- ================================================================== -->
+<section>
+  <span class="sec-no">Prima di iniziare</span>
+  <h2>Requisiti</h2>
+  <p class="lead">Non serve installare ROS 2 né Gazebo: sono dentro l'immagine Docker. La stessa immagine funziona su Linux, Windows e macOS, in due modi: su Linux Gazebo si apre in finestre normali disegnate dalla scheda video; su Windows e macOS Docker gira in una macchina virtuale che non vede lo schermo, e la grafica passa da un desktop servito nel browser.</p>
+  <table>
+    <tbody>
+      <tr><td>Docker</td><td>Docker Desktop su Windows e macOS, Docker Engine su Linux</td></tr>
+      <tr><td>Memoria</td><td>8 GB di RAM come minimo</td></tr>
+      <tr><td>Disco</td><td>15 GB liberi — l'immagine finita occupa 4-5 GB</td></tr>
+      <tr><td>Browser</td><td>solo Windows e macOS: Chrome, Edge, Firefox o Safari</td></tr>
+      <tr><td>Scheda video</td><td>Su Linux viene usata se c'è; su Windows e macOS non serve e non viene usata</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ================================================================== -->
+<section>
+  <span class="sec-no">Passaggio 1</span>
+  <h2>Installare Docker</h2>
+  <p class="lead">Scegli il tuo sistema operativo: cambia solo questa parte, tutto il resto della guida è identico.</p>
+
+  <div class="ostabs" role="tablist" aria-label="Sistema operativo">
+    <button class="ostab" role="tab" aria-selected="true"  aria-controls="os-linux"   id="t-linux"   data-os="linux">Linux</button>
+    <button class="ostab" role="tab" aria-selected="false" aria-controls="os-windows" id="t-windows" data-os="win">Windows</button>
+    <button class="ostab" role="tab" aria-selected="false" aria-controls="os-mac"     id="t-mac"     data-os="mac">macOS</button>
+  </div>
+
+  <div class="ospanel" role="tabpanel" id="os-linux" aria-labelledby="t-linux">
+    <p>Su Ubuntu e derivate:</p>
+    <div class="cmd">
+      <div class="cmd-head"><span class="cmd-where">Terminale</span><button class="copy" type="button">Copia</button></div>
+      <pre>sudo apt update
+sudo apt install -y docker.io docker-compose-v2
+sudo usermod -aG docker $USER</pre>
+    </div>
+    <p>Esci e rientra nella sessione perché il gruppo <code>docker</code> abbia effetto, poi verifica:</p>
+    <div class="cmd">
+      <div class="cmd-head"><span class="cmd-where">Terminale</span><button class="copy" type="button">Copia</button></div>
+      <pre>docker run hello-world</pre>
+    </div>
+    <p>Serve anche <code>xhost</code>, che autorizza il container ad aprire finestre sul tuo schermo. Su Ubuntu desktop c'è già; se manca, <code>sudo apt install x11-xserver-utils</code>.</p>
+  </div>
+
+  <div class="ospanel" role="tabpanel" id="os-windows" aria-labelledby="t-windows" hidden>
+    <h3>a. Virtualizzazione</h3>
+    <p>Apri Gestione attività con <kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>Esc</kbd>, vai su <b>Prestazioni → CPU</b> e controlla in basso a destra la voce <i>Virtualizzazione</i>.</p>
+    <p>Se dice <b>Disabilitata</b> va attivata nel BIOS: spegni, riaccendi e premi ripetutamente il tasto di accesso appena compare il logo del produttore — HP <kbd>F10</kbd>, Lenovo <kbd>F1</kbd> o <kbd>F2</kbd>, Dell <kbd>F2</kbd>, Asus e Acer <kbd>F2</kbd> o <kbd>Canc</kbd>. La voce si chiama <b>Virtualization Technology</b> sui processori Intel e <b>SVM Mode</b> sugli AMD: portala su <i>Enabled</i> e salva con <kbd>F10</kbd>.</p>
+
+    <h3>b. WSL2</h3>
+    <p>Apri PowerShell <b>come amministratore</b> e controlla prima se è già installato:</p>
+    <div class="cmd">
+      <div class="cmd-head"><span class="cmd-where">PowerShell · amministratore</span><button class="copy" type="button">Copia</button></div>
+      <pre>wsl --status</pre>
+    </div>
+    <ul>
+      <li>Compaiono la <b>versione predefinita e quella del kernel</b> → è già installato, passa al punto c.</li>
+      <li><b>Nessun output</b>, oppure <b>l'elenco di tutte le opzioni</b> → non c'è. Windows include un <code>wsl.exe</code> segnaposto che risponde solo a pochi comandi, ed è facile scambiarlo per un'installazione funzionante.</li>
+    </ul>
+    <div class="cmd">
+      <div class="cmd-head"><span class="cmd-where">PowerShell · amministratore</span><button class="copy" type="button">Copia</button></div>
+      <pre>wsl --install --no-distribution</pre>
+    </div>
+    <p>Poi <b>riavvia il computer</b>. Il flag <code>--no-distribution</code> installa solo il motore: Docker si crea le proprie distribuzioni e non serve averne una personale.</p>
+
+    <h3>c. Docker Desktop</h3>
+    <p>Scaricalo da <b>docker.com</b>, versione <b>Windows – AMD64</b>, lasciando spuntata l'opzione <i>Use WSL 2 instead of Hyper-V</i>. Al primo avvio accetta i termini; quando propone di creare un account cerca <i>Continue without signing in</i>, non serve registrarsi.</p>
+    <div class="cmd">
+      <div class="cmd-head"><span class="cmd-where">PowerShell</span><button class="copy" type="button">Copia</button></div>
+      <pre>docker run hello-world</pre>
+    </div>
+  </div>
+
+  <div class="ospanel" role="tabpanel" id="os-mac" aria-labelledby="t-mac" hidden>
+    <p>Scarica Docker Desktop da <b>docker.com</b> scegliendo la versione giusta: <b>Apple Silicon</b> per i Mac M1, M2, M3 e successivi, <b>Intel chip</b> per quelli più vecchi. Se non sai quale hai: menu Apple → <i>Informazioni su questo Mac</i>.</p>
+    <p>Trascina nella cartella Applicazioni, avvia, accetta i termini e salta la creazione dell'account. Poi dal Terminale:</p>
+    <div class="cmd">
+      <div class="cmd-head"><span class="cmd-where">Terminale</span><button class="copy" type="button">Copia</button></div>
+      <pre>docker run hello-world</pre>
+    </div>
+    <div class="note">
+      <span class="lab">Apple Silicon</span>
+      <p>L'immagine viene costruita in locale, quindi risulta nativa arm64: nessuna emulazione e nessun rallentamento.</p>
+    </div>
+    <div class="note">
+      <span class="lab">Perché sul Mac si passa dal browser</span>
+      <p>Docker per Mac gira dentro una macchina virtuale che non ha accesso alla scheda video. L'alternativa sarebbe XQuartz, il server X11 per macOS, che però offre solo OpenGL 2.1 in modalità indiretta, mentre Gazebo ne richiede almeno la 3.3. E anche facendo disegnare il container e spedendo i pixel a XQuartz, il protocollo X11 non comprime nulla: andrebbe peggio del browser.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================== -->
+<section>
+  <span class="sec-no">Passaggio 2</span>
+  <h2>Costruire</h2>
+  <p class="lead">Uguale sui tre sistemi. Apri un terminale nella cartella del progetto, quella che contiene <code>docker-compose.yml</code>.</p>
+
+  <div class="cmd">
+    <div class="cmd-head"><span class="cmd-where">Terminale · cartella del progetto</span><button class="copy" type="button">Copia</button></div>
+    <pre>docker compose build</pre>
+  </div>
+  <p>La prima costruzione scarica circa <b>2 GB</b> di pacchetti, che diventano 4-5 GB su disco. Su una macchina recente con una connessione decente sono <b>circa 10 minuti</b>; con una connessione lenta o un disco meccanico si arriva a 30-40.</p>
+  <p>Non sta compilando quasi nulla: tre quarti del tempo è il singolo passaggio di <code>apt-get</code>, che scarica e scompatta Gazebo, RViz e il driver grafico software. Scorreranno centinaia di righe, ed è normale; il segnale che qualcosa non va sarebbe uno stop netto con la scritta <code>ERROR</code>. Se la build si interrompe e la rilanci, riprende da dove si era fermata.</p>
+</section>
+
+<!-- ================================================================== -->
+<section>
+  <span class="sec-no">Passaggio 3</span>
+  <h2>Avviare</h2>
+  <p class="lead">Qui i percorsi si separano. In tutti, però, <b>i comandi si danno da un terminale del tuo computer</b>: il terminale su Linux, PowerShell su Windows, il Terminale su macOS.</p>
+  <p>Per entrare nel container, dalla cartella del progetto:</p>
+  <div class="cmd">
+    <div class="cmd-head"><span class="cmd-where">Terminale del tuo computer · tutti i sistemi</span><button class="copy" type="button">Copia</button></div>
+    <pre>docker compose exec futbot bash</pre>
+  </div>
+  <p>Ti ritrovi dentro come utente <code>user</code>, non root, con ROS già caricato e la copia e incolla di sempre. Per i comandi da amministratore c'è <code>sudo</code>, senza password. Per avere più terminali nel container, ad esempio uno per il launch e uno per i comandi, apri più schede del tuo terminale e ripeti il comando in ognuna.</p>
+
+  <h3>La cartella exchange</h3>
+  <p>Il container vede una cartella del tuo computer: <b>exchange</b>, nella tua home. Dentro il container sta nello stesso posto, <code>~/exchange</code>: quello che ci metti da una parte compare subito dall'altra, e resta sul tuo computer anche dopo <code>docker compose down</code>. Va creata una volta sola, <b>prima del primo avvio</b>.</p>
+  <div class="cmd">
+    <div class="cmd-head"><span class="cmd-where">Terminale · Linux e macOS</span><button class="copy" type="button">Copia</button></div>
+    <pre>mkdir -p ~/exchange</pre>
+  </div>
+  <div class="cmd">
+    <div class="cmd-head"><span class="cmd-where">PowerShell · Windows</span><button class="copy" type="button">Copia</button></div>
+    <pre>mkdir -Force $HOME\exchange</pre>
+  </div>
+  <p>La home è <code>/home/NOME</code> su Linux, <code>/Users/NOME</code> su macOS e <code>C:\Users\NOME</code> su Windows. Se dimentichi di crearla, Docker la crea da solo all'avvio, ma su Linux la crea di proprietà di root e il container non può scriverci: rimedia con <code>sudo chown $USER: ~/exchange</code>.</p>
+  <div class="note">
+    <span class="lab">Solo su Linux</span>
+    <p>L'utente del container ha UID 1000, che di solito è anche il tuo: controlla con <code>id -u</code>. Se coincide, i file creati in <code>~/exchange</code> dal container sono tuoi. Se è diverso, ricostruisci l'immagine con il tuo numero: <code>docker compose build --build-arg USER_UID=$(id -u) --build-arg USER_GID=$(id -g)</code>. Su Windows e macOS non serve.</p>
+  </div>
+
+  <h3>Avviare il container</h3>
+
+  <div class="ostabs" role="tablist" aria-label="Modo di avvio">
+    <button class="ostab" role="tab" aria-selected="true"  aria-controls="run-linux"    id="r-linux"    data-os="linux">Linux</button>
+    <button class="ostab" role="tab" aria-selected="false" aria-controls="run-win"      id="r-win"      data-os="win">Windows</button>
+    <button class="ostab" role="tab" aria-selected="false" aria-controls="run-mac"      id="r-mac"      data-os="mac">macOS</button>
+    <button class="ostab" role="tab" aria-selected="false" aria-controls="run-linuxvnc" id="r-linuxvnc">Linux con il browser</button>
+  </div>
+
+  <div class="ospanel" role="tabpanel" id="run-linux" aria-labelledby="r-linux">
+    <h3>Finestre native, niente VNC</h3>
+    <p>Gazebo e RViz si aprono come finestre normali sulla tua scrivania, disegnate dalla scheda video. Scegli quale scheda usare.</p>
+
+    <div class="ostabs sub" role="tablist" aria-label="Scheda video">
+      <button class="ostab" role="tab" aria-selected="true"  aria-controls="gpu-int" id="g-int">Scheda integrata · Intel o AMD</button>
+      <button class="ostab" role="tab" aria-selected="false" aria-controls="gpu-nv"  id="g-nv">Scheda NVIDIA</button>
+    </div>
+
+    <div class="ospanel" role="tabpanel" id="gpu-int" aria-labelledby="g-int">
+      <div class="cmd">
+        <div class="cmd-head"><span class="cmd-where">Terminale · cartella del progetto</span><button class="copy" type="button">Copia</button></div>
+        <pre>xhost +local:docker
+docker compose -f docker-compose.yml -f docker-compose.linux.yml up -d</pre>
+      </div>
+      <p><code>xhost</code> autorizza il container ad aprire finestre sul tuo schermo e va ridato a ogni nuova sessione grafica, cioè dopo un riavvio o un logout. Solo <code>up</code> ha bisogno dei file <code>-f</code>: tutti gli altri comandi funzionano con il file principale da solo.</p>
+      <p>Per sapere chi sta disegnando:</p>
+      <div class="cmd">
+        <div class="cmd-head"><span class="cmd-where">Terminale</span><button class="copy" type="button">Copia</button></div>
+        <pre>docker compose exec futbot bash -c "glxinfo -B | grep -i renderer"</pre>
+      </div>
+      <p>Deve comparire <b>Intel</b> o <b>AMD</b>. Se compare <b>llvmpipe</b>, la scheda integrata non è raggiungibile e sta disegnando la CPU: succede sui computer con la sola NVIDIA, o sui portatili impostati per usare solo la NVIDIA. In quel caso passa alla scheda accanto.</p>
+    </div>
+
+    <div class="ospanel" role="tabpanel" id="gpu-nv" aria-labelledby="g-nv" hidden>
+      <p>Servono due cose sul tuo Linux. La prima è il driver proprietario NVIDIA: <code>nvidia-smi</code> deve rispondere con una tabella che nomina la tua scheda. La seconda, da installare una volta sola, è il <b>NVIDIA Container Toolkit</b>, che permette a Docker di usare la scheda. Questi sono i comandi della documentazione ufficiale NVIDIA:</p>
+      <div class="cmd">
+        <div class="cmd-head"><span class="cmd-where">Terminale · una volta sola</span><button class="copy" type="button">Copia</button></div>
+        <pre>sudo apt-get update && sudo apt-get install -y --no-install-recommends ca-certificates curl gnupg2
+
+curl -fsSL https://nvidia.github.io/libnvidia-container/gpgkey | \
+  sudo gpg --dearmor -o /usr/share/keyrings/nvidia-container-toolkit-keyring.gpg
+
+curl -s -L https://nvidia.github.io/libnvidia-container/stable/deb/nvidia-container-toolkit.list | \
+  sed 's#deb https://#deb [signed-by=/usr/share/keyrings/nvidia-container-toolkit-keyring.gpg] https://#g' | \
+  sudo tee /etc/apt/sources.list.d/nvidia-container-toolkit.list
+
+sudo apt-get update
+sudo apt-get install -y nvidia-container-toolkit
+sudo nvidia-ctk runtime configure --runtime=docker
+sudo systemctl restart docker</pre>
+      </div>
+      <p>Verifica che Docker veda la scheda: deve stampare la stessa tabella di <code>nvidia-smi</code>.</p>
+      <div class="cmd">
+        <div class="cmd-head"><span class="cmd-where">Terminale</span><button class="copy" type="button">Copia</button></div>
+        <pre>docker run --rm --gpus all ubuntu nvidia-smi</pre>
+      </div>
+      <p>Poi si avvia con un terzo file:</p>
+      <div class="cmd">
+        <div class="cmd-head"><span class="cmd-where">Terminale · cartella del progetto</span><button class="copy" type="button">Copia</button></div>
+        <pre>xhost +local:docker
+docker compose -f docker-compose.yml -f docker-compose.linux.yml -f docker-compose.nvidia.yml up -d</pre>
+      </div>
+      <p>La verifica di chi disegna deve nominare la tua scheda, per esempio <b>NVIDIA GeForce RTX</b>:</p>
+      <div class="cmd">
+        <div class="cmd-head"><span class="cmd-where">Terminale</span><button class="copy" type="button">Copia</button></div>
+        <pre>docker compose exec futbot bash -c "glxinfo -B | grep -i renderer"</pre>
+      </div>
+      <div class="note">
+        <span class="lab">Portatili con due schede</span>
+        <p>Di solito lo schermo è collegato alla integrata. <code>docker-compose.nvidia.yml</code> chiede alla NVIDIA di disegnare comunque e di passare l'immagine alla integrata per mostrarla, il cosiddetto <i>PRIME render offload</i>. Tieni il portatile collegato alla corrente: in batteria la NVIDIA viene limitata.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="ospanel" role="tabpanel" id="run-win" aria-labelledby="r-win" hidden>
+    <h3>Desktop nel browser</h3>
+    <div class="cmd">
+      <div class="cmd-head"><span class="cmd-where">PowerShell · cartella del progetto</span><button class="copy" type="button">Copia</button></div>
+      <pre>docker compose up -d</pre>
+    </div>
+    <p>Poi apri <b>http://localhost:6080</b> nel browser. Dopo una ventina di secondi compare una scrivania con lo sfondo del campo. Serve solo da schermo: lì compaiono le finestre di Gazebo e di RViz, mentre i comandi li dai da PowerShell con <code>docker compose exec futbot bash</code>, come sopra.</p>
+  </div>
+
+  <div class="ospanel" role="tabpanel" id="run-mac" aria-labelledby="r-mac" hidden>
+    <h3>Desktop nel browser</h3>
+    <div class="cmd">
+      <div class="cmd-head"><span class="cmd-where">Terminale · cartella del progetto</span><button class="copy" type="button">Copia</button></div>
+      <pre>docker compose up -d</pre>
+    </div>
+    <p>Poi apri <b>http://localhost:6080</b> nel browser. Dopo una ventina di secondi compare una scrivania con lo sfondo del campo. Serve solo da schermo: lì compaiono le finestre di Gazebo e di RViz, mentre i comandi li dai dal Terminale del Mac con <code>docker compose exec futbot bash</code>, come sopra.</p>
+  </div>
+
+  <div class="ospanel" role="tabpanel" id="run-linuxvnc" aria-labelledby="r-linuxvnc" hidden>
+    <h3>Desktop nel browser</h3>
+    <p>È lo stesso percorso di Windows e macOS: tutto il disegno avviene dentro il container, in software, e arriva al browser. Serve in due casi: per vedere <b>esattamente</b> quello che vedranno gli studenti con Windows e macOS, e come ripiego se le finestre native non partono, per esempio su una macchina remota senza schermo.</p>
+    <div class="note">
+      <span class="lab">Se prima usavi le finestre native</span>
+      <p>Ferma il container con <code>docker compose down</code> e riavvialo con il solo file principale: sono i file <code>-f</code> aggiuntivi a togliere il desktop virtuale, e vanno lasciati fuori.</p>
+    </div>
+    <div class="cmd">
+      <div class="cmd-head"><span class="cmd-where">Terminale · cartella del progetto</span><button class="copy" type="button">Copia</button></div>
+      <pre>docker compose up -d</pre>
+    </div>
+    <p>Poi apri <b>http://localhost:6080</b> nel browser. Dopo una ventina di secondi compare una scrivania con lo sfondo del campo. Serve solo da schermo: i comandi li dai dal terminale del tuo Linux con <code>docker compose exec futbot bash</code>, come sopra.</p>
+  </div>
+
+  <h3>Fermare tutto</h3>
+  <div class="cmd">
+    <div class="cmd-head"><span class="cmd-where">Terminale · tutti i sistemi</span><button class="copy" type="button">Copia</button></div>
+    <pre>docker compose down</pre>
+  </div>
+</section>
+
+<!-- ================================================================== -->
+<section>
+  <span class="sec-no">Passaggio 4</span>
+  <h2>Lanciare la simulazione</h2>
+  <p class="lead">Apri un terminale sul tuo computer, entra nel container con <code>docker compose exec futbot bash</code> e lancia la simulazione:</p>
+
+  <div class="cmd">
+    <div class="cmd-head"><span class="cmd-where">Terminale nel container</span><button class="copy" type="button">Copia</button></div>
+    <pre>ros2 launch futbot match.launch.py</pre>
+  </div>
+  <p>Su Linux con la scheda video la finestra compare in pochi secondi. Su Windows e macOS <b>il primo avvio richiede uno o due minuti</b>, perché il motore grafico si inizializza via software: non è bloccato.</p>
+  <p>La simulazione è pronta quando vedi il campo con i due robot. Per vedere i topic disponibili, apri un'altra scheda del tuo terminale, entra nel container con lo stesso comando e scrivi:</p>
+  <div class="cmd">
+    <div class="cmd-head"><span class="cmd-where">Terminale nel container</span><button class="copy" type="button">Copia</button></div>
+    <pre>ros2 topic list</pre>
+  </div>
+  <p>La palla si spinge con il corpo. L'arbitro conta i gol e li annuncia nel terminale del launch; dopo una rete rimette palla e robot al centro da solo.</p>
+
+  <h3>Varianti di avvio</h3>
+  <div class="cmd">
+    <div class="cmd-head"><span class="cmd-where">Terminale nel container</span><button class="copy" type="button">Copia</button></div>
+    <pre>ros2 launch futbot match.launch.py rviz:=blue           # con la vista in prima persona
+ros2 launch futbot match.launch.py robots:=1            # un solo robot: macchine lente
+ros2 launch futbot match.launch.py cam_quality:=low     # telecamera a 192x144
+ros2 launch futbot match.launch.py camera:=false        # nessuna telecamera
+ros2 launch futbot match.launch.py gui:=false           # senza finestra: solo i topic
+ros2 launch futbot match.launch.py lidar:=true          # accende anche il lidar 2D</pre>
+  </div>
+</section>
+
+<!-- ================================================================== -->
+<section>
+  <span class="sec-no">Passaggio 5</span>
+  <h2>Vedere con gli occhi del robot</h2>
+  <p class="lead">Il robot ha una telecamera montata fra i due occhi, su una testa che ruota su due assi: imbardata a destra e sinistra, beccheggio su e giù. L'immagine si guarda in RViz.</p>
+
+  <h3>Avviare RViz</h3>
+  <p>Il modo più rapido è farlo partire insieme alla partita:</p>
+  <div class="cmd">
+    <div class="cmd-head"><span class="cmd-where">Terminale nel container</span><button class="copy" type="button">Copia</button></div>
+    <pre>ros2 launch futbot match.launch.py rviz:=blue</pre>
+  </div>
+  <p>Oppure a mano, a partita già avviata:</p>
+  <div class="cmd">
+    <div class="cmd-head"><span class="cmd-where">Terminale</span><button class="copy" type="button">Copia</button></div>
+    <pre>rviz2 -d $(ros2 pkg prefix futbot)/share/futbot/rviz/fpv_blue.rviz</pre>
+  </div>
+  <p>Per il robot gold, <code>fpv_gold.rviz</code>. La configurazione contiene:</p>
+  <table>
+    <tbody>
+      <tr><td>Occhi del robot</td><td>il riquadro con l'immagine della telecamera: è la vista in prima persona</td></tr>
+      <tr><td>RobotModel</td><td>il modello 3D, in cui si vede la testa muoversi davvero</td></tr>
+      <tr><td>Lidar e Odometria</td><td>spenti, si accendono con la spunta</td></tr>
+    </tbody>
+  </table>
+
+</section>
+
+<!-- ================================================================== -->
+<section>
+  <span class="sec-no">Esercizio · lezione del 2 dicembre</span>
+  <h2>Guidare il robot da tastiera</h2>
+  <p class="lead">Il compito è scrivere un programma che, premendo dei tasti, muova <b>le ruote</b> del robot e <b>la sua testa</b>. Quali tasti usare, quanto va veloce il robot, quanto ruota la testa a ogni pressione: lo decidete voi. I movimenti potete personalizzarli come preferite.</p>
+
+  <h3>I topic giusti li trovate voi</h3>
+  <p>Il simulatore espone parecchi topic e questa guida non vi dice quali sono quelli giusti: <b>scoprirlo fa parte dell'esercizio</b>. Alcuni topic portano i dati dei sensori, altri aspettano dei comandi. Il metodo è sperimentale: elencate i topic, guardate di che tipo è ognuno, provate a pubblicarci sopra un messaggio e guardate in Gazebo o in RViz che cosa succede.</p>
+  <h3>Comandi utili</h3>
+  <p>Tutti si danno in un terminale del container.</p>
+  <table>
+    <thead><tr><th>Comando</th><th>Che cosa fa</th></tr></thead>
+    <tbody>
+      <tr><td><code>ros2 topic list</code></td><td>elenca i topic attivi</td></tr>
+      <tr><td><code>ros2 topic list -t</code></td><td>li elenca con il tipo di messaggio accanto</td></tr>
+      <tr><td><code>ros2 topic info -v /nome_topic</code></td><td>tipo del messaggio, chi pubblica e chi ascolta</td></tr>
+      <tr><td><code>ros2 topic echo /nome_topic</code></td><td>mostra i messaggi che passano sul topic, finché non premi <kbd>Ctrl</kbd><kbd>C</kbd></td></tr>
+      <tr><td><code>ros2 topic hz /nome_topic</code></td><td>quanti messaggi al secondo arrivano</td></tr>
+      <tr><td><code>ros2 interface show pacchetto/msg/Tipo</code></td><td>com'è fatto un messaggio: i campi e il loro tipo</td></tr>
+      <tr><td><code>ros2 interface proto pacchetto/msg/Tipo</code></td><td>un messaggio d'esempio già compilato, da copiare nel comando sotto</td></tr>
+      <tr><td><code>ros2 topic pub --once /nome_topic pacchetto/msg/Tipo "{campo: valore}"</code></td><td>pubblica un messaggio, una volta sola</td></tr>
+      <tr><td><code>ros2 topic pub -r 10 /nome_topic pacchetto/msg/Tipo "{campo: valore}"</code></td><td>lo ripubblica 10 volte al secondo, finché non premi <kbd>Ctrl</kbd><kbd>C</kbd></td></tr>
+    </tbody>
+  </table>
+
+  <h3>Dove scrivere il programma</h3>
+  <p>Nella cartella <code>exchange</code> (passaggio 3), che potete modificare con l'editor del vostro computer.</p>
+
+  <h3>Ripasso: workspace, pacchetto, build e source</h3>
+  <p><b>1. Creare il workspace</b>, dentro <code>exchange</code>:</p>
+  <div class="cmd">
+    <div class="cmd-head"><span class="cmd-where">Terminale nel container</span><button class="copy" type="button">Copia</button></div>
+    <pre>mkdir -p ~/exchange/ros2_ws/src</pre>
+  </div>
+  <p><b>2. Creare un pacchetto Python</b>, nella cartella <code>src</code>:</p>
+  <div class="cmd">
+    <div class="cmd-head"><span class="cmd-where">Terminale nel container</span><button class="copy" type="button">Copia</button></div>
+    <pre>cd ~/exchange/ros2_ws/src
+ros2 pkg create --build-type ament_python --license Apache-2.0 nome_pacchetto --dependencies rclpy</pre>
+  </div>
+  <p><b>3. Compilare</b>, sempre dalla cartella principale del workspace:</p>
+  <div class="cmd">
+    <div class="cmd-head"><span class="cmd-where">Terminale nel container</span><button class="copy" type="button">Copia</button></div>
+    <pre>cd ~/exchange/ros2_ws
+colcon build</pre>
+  </div>
+  <p><b>4. Fare il source</b>, in ogni terminale in cui usate il pacchetto e di nuovo dopo ogni build:</p>
+  <div class="cmd">
+    <div class="cmd-head"><span class="cmd-where">Terminale nel container</span><button class="copy" type="button">Copia</button></div>
+    <pre>source ~/exchange/ros2_ws/install/setup.bash</pre>
+  </div>
+
+  <h3>Due modelli da cui partire</h3>
+  <p>Cliccate sul nome per scaricare il file. Li trovate anche nella cartella <code>template</code> del progetto e, dentro il container, in <code>~/template</code>.</p>
+  <table>
+    <tbody>
+      <tr><td><a href="data:text/x-python;base64,IyEvdXNyL2Jpbi9lbnYgcHl0aG9uMwoiIiIKTW9kZWxsbyBkaSBub2RvIFBVQkxJU0hFUiBpbiBQeXRob24gKFJPUyAyIEh1bWJsZSkKPT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0KUHViYmxpY2EgdW4gbWVzc2FnZ2lvIGEgaW50ZXJ2YWxsaSByZWdvbGFyaSBzdSB1biB0b3BpYy4KQ29waWFsbyBlIGNhbWJpYSBxdWVsbG8gY2hlIHRpIHNlcnZlOiBub21lIGRlbCBub2RvLCBub21lIGRlbAp0b3BpYywgdGlwbyBkaSBtZXNzYWdnaW8gZSBjb250ZW51dG8uCgpQZXIgdXNhcmxvIGluIHVuIHBhY2NoZXR0byBQeXRob24gKGFtZW50X3B5dGhvbik6CgogIDEuIGNvcGlhIGlsIGZpbGUgbmVsbGEgY2FydGVsbGEgaW50ZXJuYSBkZWwgcGFjY2hldHRvLCBxdWVsbGEKICAgICBjaGUgY29udGllbmUgX19pbml0X18ucHk6CiAgICAgICAgIH4vZXhjaGFuZ2Uvcm9zMl93cy9zcmMvTk9NRV9QQUNDSEVUVE8vTk9NRV9QQUNDSEVUVE8vCgogIDIuIGluIHNldHVwLnB5LCBkZW50cm8gZW50cnlfcG9pbnRzLCBhZ2dpdW5naSB1bmEgcmlnYSBhbGxhCiAgICAgbGlzdGEgJ2NvbnNvbGVfc2NyaXB0cyc6CiAgICAgICAgICdwdWJsaXNoZXIgPSBOT01FX1BBQ0NIRVRUTy5wdWJsaXNoZXJfdGVtcGxhdGU6bWFpbicsCgogIDMuIGluIHBhY2thZ2UueG1sIGFnZ2l1bmdpIHVuYSByaWdhIHBlciBvZ25pIHBhY2NoZXR0byBjaGUKICAgICBpbXBvcnRpLCBwZXIgZXNlbXBpbzoKICAgICAgICAgPGRlcGVuZD5yY2xweTwvZGVwZW5kPgogICAgICAgICA8ZGVwZW5kPnN0ZF9tc2dzPC9kZXBlbmQ+CgogIDQuIGNvbXBpbGEgZSBmYWkgaWwgc291cmNlOgogICAgICAgICBjZCB+L2V4Y2hhbmdlL3JvczJfd3MKICAgICAgICAgY29sY29uIGJ1aWxkCiAgICAgICAgIHNvdXJjZSBpbnN0YWxsL3NldHVwLmJhc2gKCiAgNS4gYXZ2aWFsbzoKICAgICAgICAgcm9zMiBydW4gTk9NRV9QQUNDSEVUVE8gcHVibGlzaGVyCj09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09CiIiIgoKaW1wb3J0IHJjbHB5CmZyb20gcmNscHkubm9kZSBpbXBvcnQgTm9kZQoKIyBJbCB0aXBvIGRpIG1lc3NhZ2dpby4gUGVyIHVzYXJuZSB1biBhbHRybyBjYW1iaWEgcXVlc3RhIHJpZ2E6CiMgICBmcm9tIFBBQ0NIRVRUTy5tc2cgaW1wb3J0IFRJUE8KZnJvbSBzdGRfbXNncy5tc2cgaW1wb3J0IFN0cmluZwoKCmNsYXNzIE1pb1B1Ymxpc2hlcihOb2RlKToKCiAgICBkZWYgX19pbml0X18oc2VsZik6CiAgICAgICAgIyBpbCBub21lIGRlbCBub2RvLCBjb21lIGNvbXBhcmUgaW4gInJvczIgbm9kZSBsaXN0IgogICAgICAgIHN1cGVyKCkuX19pbml0X18oIm1pb19wdWJsaXNoZXIiKQoKICAgICAgICAjIGlsIHB1Ymxpc2hlcjogdGlwbyBkaSBtZXNzYWdnaW8sIG5vbWUgZGVsIHRvcGljLCBsdW5naGV6emEKICAgICAgICAjIGRlbGxhIGNvZGEgZGVpIG1lc3NhZ2dpIGluIHVzY2l0YQogICAgICAgIHNlbGYucHVibGlzaGVyID0gc2VsZi5jcmVhdGVfcHVibGlzaGVyKFN0cmluZywgInRvcGljX3Byb3ZhIiwgMTApCgogICAgICAgICMgaWwgdGltZXIgY2hpYW1hIHNlbGYucHViYmxpY2Egb2duaSAwLjUgc2Vjb25kaQogICAgICAgIHNlbGYudGltZXIgPSBzZWxmLmNyZWF0ZV90aW1lcigwLjUsIHNlbGYucHViYmxpY2EpCiAgICAgICAgc2VsZi5jb250YXRvcmUgPSAwCgogICAgZGVmIHB1YmJsaWNhKHNlbGYpOgogICAgICAgICMgc2kgY3JlYSBpbCBtZXNzYWdnaW8sIHNpIHJpZW1waW9ubyBpIHN1b2kgY2FtcGksIHNpIHB1YmJsaWNhCiAgICAgICAgbXNnID0gU3RyaW5nKCkKICAgICAgICBtc2cuZGF0YSA9IGYibWVzc2FnZ2lvIG51bWVybyB7c2VsZi5jb250YXRvcmV9IgogICAgICAgIHNlbGYucHVibGlzaGVyLnB1Ymxpc2gobXNnKQoKICAgICAgICBzZWxmLmdldF9sb2dnZXIoKS5pbmZvKGYicHViYmxpY2F0bzoge21zZy5kYXRhfSIpCiAgICAgICAgc2VsZi5jb250YXRvcmUgKz0gMQoKCmRlZiBtYWluKGFyZ3M9Tm9uZSk6CiAgICByY2xweS5pbml0KGFyZ3M9YXJncykKICAgIG5vZG8gPSBNaW9QdWJsaXNoZXIoKQogICAgdHJ5OgogICAgICAgICMgc3BpbiB0aWVuZSB2aXZvIGlsIG5vZG8gZSBmYSBzY2F0dGFyZSBpbCB0aW1lcgogICAgICAgIHJjbHB5LnNwaW4obm9kbykKICAgIGV4Y2VwdCBLZXlib2FyZEludGVycnVwdDoKICAgICAgICBwYXNzCiAgICBmaW5hbGx5OgogICAgICAgIG5vZG8uZGVzdHJveV9ub2RlKCkKICAgICAgICBpZiByY2xweS5vaygpOgogICAgICAgICAgICByY2xweS5zaHV0ZG93bigpCgoKaWYgX19uYW1lX18gPT0gIl9fbWFpbl9fIjoKICAgIG1haW4oKQo=" download="publisher_template.py"><code>publisher_template.py</code></a></td><td>un nodo che pubblica un messaggio a intervalli regolari</td></tr>
+      <tr><td><a href="data:text/x-python;base64,IyEvdXNyL2Jpbi9lbnYgcHl0aG9uMwoiIiIKTW9kZWxsbyBkaSBub2RvIFNVQlNDUklCRVIgaW4gUHl0aG9uIChST1MgMiBIdW1ibGUpCj09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09CkFzY29sdGEgdW4gdG9waWMgZSBzdGFtcGEgb2duaSBtZXNzYWdnaW8gY2hlIHJpY2V2ZS4KQ29waWFsbyBlIGNhbWJpYSBxdWVsbG8gY2hlIHRpIHNlcnZlOiBub21lIGRlbCBub2RvLCBub21lIGRlbAp0b3BpYywgdGlwbyBkaSBtZXNzYWdnaW8gZSBjb3NhIGZhcmUgcXVhbmRvIGFycml2YS4KClBlciB1c2FybG8gaW4gdW4gcGFjY2hldHRvIFB5dGhvbiAoYW1lbnRfcHl0aG9uKToKCiAgMS4gY29waWEgaWwgZmlsZSBuZWxsYSBjYXJ0ZWxsYSBpbnRlcm5hIGRlbCBwYWNjaGV0dG8sIHF1ZWxsYQogICAgIGNoZSBjb250aWVuZSBfX2luaXRfXy5weToKICAgICAgICAgfi9leGNoYW5nZS9yb3MyX3dzL3NyYy9OT01FX1BBQ0NIRVRUTy9OT01FX1BBQ0NIRVRUTy8KCiAgMi4gaW4gc2V0dXAucHksIGRlbnRybyBlbnRyeV9wb2ludHMsIGFnZ2l1bmdpIHVuYSByaWdhIGFsbGEKICAgICBsaXN0YSAnY29uc29sZV9zY3JpcHRzJzoKICAgICAgICAgJ3N1YnNjcmliZXIgPSBOT01FX1BBQ0NIRVRUTy5zdWJzY3JpYmVyX3RlbXBsYXRlOm1haW4nLAoKICAzLiBpbiBwYWNrYWdlLnhtbCBhZ2dpdW5naSB1bmEgcmlnYSBwZXIgb2duaSBwYWNjaGV0dG8gY2hlCiAgICAgaW1wb3J0aSwgcGVyIGVzZW1waW86CiAgICAgICAgIDxkZXBlbmQ+cmNscHk8L2RlcGVuZD4KICAgICAgICAgPGRlcGVuZD5zdGRfbXNnczwvZGVwZW5kPgoKICA0LiBjb21waWxhIGUgZmFpIGlsIHNvdXJjZToKICAgICAgICAgY2Qgfi9leGNoYW5nZS9yb3MyX3dzCiAgICAgICAgIGNvbGNvbiBidWlsZAogICAgICAgICBzb3VyY2UgaW5zdGFsbC9zZXR1cC5iYXNoCgogIDUuIGF2dmlhbG86CiAgICAgICAgIHJvczIgcnVuIE5PTUVfUEFDQ0hFVFRPIHN1YnNjcmliZXIKCkNvbiBpbCBwdWJsaXNoZXIgZGkgcHJvdmEgYWNjZXNvIGluIHVuIGFsdHJvIHRlcm1pbmFsZSwgcXVpCmNvbXBhaW9ubyBpIHN1b2kgbWVzc2FnZ2kuCj09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09CiIiIgoKaW1wb3J0IHJjbHB5CmZyb20gcmNscHkubm9kZSBpbXBvcnQgTm9kZQoKIyBJbCB0aXBvIGRpIG1lc3NhZ2dpbzogZGV2ZSBlc3NlcmUgbG8gc3Rlc3NvIGRpIGNoaSBwdWJibGljYSBzdWwgdG9waWMuCiMgUGVyIHVzYXJuZSB1biBhbHRybyBjYW1iaWEgcXVlc3RhIHJpZ2E6CiMgICBmcm9tIFBBQ0NIRVRUTy5tc2cgaW1wb3J0IFRJUE8KZnJvbSBzdGRfbXNncy5tc2cgaW1wb3J0IFN0cmluZwoKCmNsYXNzIE1pb1N1YnNjcmliZXIoTm9kZSk6CgogICAgZGVmIF9faW5pdF9fKHNlbGYpOgogICAgICAgICMgaWwgbm9tZSBkZWwgbm9kbywgY29tZSBjb21wYXJlIGluICJyb3MyIG5vZGUgbGlzdCIKICAgICAgICBzdXBlcigpLl9faW5pdF9fKCJtaW9fc3Vic2NyaWJlciIpCgogICAgICAgICMgbGEgc3Vic2NyaXB0aW9uOiB0aXBvIGRpIG1lc3NhZ2dpbywgbm9tZSBkZWwgdG9waWMsIGZ1bnppb25lCiAgICAgICAgIyBkYSBjaGlhbWFyZSBhIG9nbmkgbWVzc2FnZ2lvLCBsdW5naGV6emEgZGVsbGEgY29kYSBpbiBlbnRyYXRhCiAgICAgICAgc2VsZi5zdWJzY3JpcHRpb24gPSBzZWxmLmNyZWF0ZV9zdWJzY3JpcHRpb24oCiAgICAgICAgICAgIFN0cmluZywgInRvcGljX3Byb3ZhIiwgc2VsZi5yaWNldnV0bywgMTApCgogICAgZGVmIHJpY2V2dXRvKHNlbGYsIG1zZyk6CiAgICAgICAgIyBjaGlhbWF0YSBhdXRvbWF0aWNhbWVudGUgb2duaSB2b2x0YSBjaGUgYXJyaXZhIHVuIG1lc3NhZ2dpbwogICAgICAgIHNlbGYuZ2V0X2xvZ2dlcigpLmluZm8oZiJyaWNldnV0bzoge21zZy5kYXRhfSIpCgoKZGVmIG1haW4oYXJncz1Ob25lKToKICAgIHJjbHB5LmluaXQoYXJncz1hcmdzKQogICAgbm9kbyA9IE1pb1N1YnNjcmliZXIoKQogICAgdHJ5OgogICAgICAgICMgc3BpbiB0aWVuZSB2aXZvIGlsIG5vZG8gZSBjb25zZWduYSBpIG1lc3NhZ2dpIGEgc2VsZi5yaWNldnV0bwogICAgICAgIHJjbHB5LnNwaW4obm9kbykKICAgIGV4Y2VwdCBLZXlib2FyZEludGVycnVwdDoKICAgICAgICBwYXNzCiAgICBmaW5hbGx5OgogICAgICAgIG5vZG8uZGVzdHJveV9ub2RlKCkKICAgICAgICBpZiByY2xweS5vaygpOgogICAgICAgICAgICByY2xweS5zaHV0ZG93bigpCgoKaWYgX19uYW1lX18gPT0gIl9fbWFpbl9fIjoKICAgIG1haW4oKQo=" download="subscriber_template.py"><code>subscriber_template.py</code></a></td><td>un nodo che ascolta un topic e stampa quello che riceve</td></tr>
+    </tbody>
+  </table>
+  <p>In testa a ogni file c'è scritto come aggiungerlo al pacchetto.</p>
+</section>
+
+<!-- ================================================================== -->
+<section>
+  <span class="sec-no">Riferimento</span>
+  <h2>Se qualcosa non funziona</h2>
+  <table>
+    <thead><tr><th>Sintomo</th><th>Soluzione</th></tr></thead>
+    <tbody>
+      <tr><td>Linux: la finestra di Gazebo non compare, nel terminale <code>could not connect to display</code></td><td>Manca l'autorizzazione: <code>xhost +local:docker</code> dal tuo terminale, poi rilancia. Va ridato dopo ogni riavvio o logout.</td></tr>
+      <tr><td>Linux NVIDIA: <code>could not select device driver "nvidia"</code></td><td>Docker non sa ancora usare la scheda: manca il NVIDIA Container Toolkit, oppure dopo l'installazione non è stato dato <code>sudo nvidia-ctk runtime configure --runtime=docker</code> seguito da <code>sudo systemctl restart docker</code>.</td></tr>
+      <tr><td>Linux NVIDIA: <code>glxinfo</code> dice ancora llvmpipe o Intel</td><td>Verifica sul tuo Linux che <code>nvidia-smi</code> risponda e che la prova <code>docker run --rm --gpus all ubuntu nvidia-smi</code> stampi la tabella. Poi controlla di aver avviato con <b>tutti e tre</b> i file <code>-f</code>.</td></tr>
+      <tr><td>Linux: le finestre sono lente</td><td>Controlla chi disegna con <code>glxinfo -B | grep -i renderer</code> nel container. Se dice llvmpipe, la scheda video non è raggiungibile: verifica che esista <code>/dev/dri</code> sul tuo Linux e di aver avviato con entrambi i file <code>-f</code>. Poi, nel container, <code>id</code> deve elencare anche i gruppi della scheda video, di solito <code>video</code> e <code>render</code>: all'avvio vengono aggiunti da soli, quindi chiudi e riapri il terminale del container.</td></tr>
+      <tr><td>Errore <code>0x80370102</code> all'avvio di WSL</td><td>Virtualizzazione disattivata nel BIOS.</td></tr>
+      <tr><td><code>wsl --status</code> stampa l'elenco delle opzioni</td><td>WSL non installato: <code>wsl --install --no-distribution</code> da amministratore.</td></tr>
+      <tr><td><code>localhost:6080</code> non risponde</td><td>Attendi 30 secondi. Poi <code>docker compose ps</code> per lo stato e <code>docker compose logs</code> per l'output.</td></tr>
+      <tr><td>La simulazione va assurdamente piano, Real Time Factor sotto 0,01</td><td>Non è lentezza: sono più simulazioni in esecuzione insieme. Succede chiudendo il launch con <kbd>Ctrl</kbd><kbd>C</kbd> e rilanciando prima che il vecchio Gazebo sia morto. Conta con <code>pgrep -c -f "gz sim server"</code>: deve dare <b>1</b>. Se dà di più, <code>pkill -f "gz sim"</code> e rilancia. Attenzione: <code>pgrep -af "gz sim"</code> mostra <b>tre</b> righe per una sola simulazione — lanciatore, server e finestra — ed è normale.</td></tr>
+      <tr><td>Gazebo si apre ma non ci sono i robot</td><td>Il campo c'è, i robot no: <code>robot_state_publisher</code> non sta pubblicando la descrizione e <code>create</code> aspetta un topic che non arriva. Verifica con <code>ros2 node list</code> che ci sia <code>/blue/robot_state_publisher</code> e con <code>ros2 topic echo /blue/robot_description --once</code> che pubblichi. Se manca, l'errore è nel terminale del launch.</td></tr>
+      <tr><td>La finestra di Gazebo non compare</td><td>Aspetta due minuti. Controlla anche la barra in basso: potrebbe essere minimizzata.</td></tr>
+      <tr><td>Tutto va a scatti su un portatile modesto</td><td>In ordine: <code>robots:=1</code> dimezza fisica e telecamere; <code>cam_quality:=low</code> porta la telecamera a 192×144, <code>camera:=false</code> la spegne; rimpicciolisci la finestra di Gazebo, perché il disegno in software costa in proporzione all'area. Su Windows e macOS, in Docker Desktop → <b>Settings → Resources</b>, assegna almeno 4 CPU e 5 GB di memoria.</td></tr>
+      <tr><td>Gazebo parte ma lo schermo resta nero</td><td>Memoria condivisa insufficiente: verifica che <code>shm_size: "512m"</code> sia presente in <code>docker-compose.yml</code>.</td></tr>
+      <tr><td>Il robot si ribalta</td><td>Il margine di stabilità dipende da due numeri che devono restare coerenti: <code>hip_com_x</code> nel file xacro e <code>max_linear_acceleration</code> nella trazione. I commenti nel file spiegano il legame.</td></tr>
+      <tr><td>La simulazione si blocca per secondi</td><td>Verifica di non aver lanciato con <code>sensor_engine:=ogre</code>: con quel motore la telecamera ferma la fisica. Il default <code>ogre2</code> non ha il problema. Per misurare i blocchi uno per uno: <code>ros2 run futbot stall_monitor.py</code>.</td></tr>
+      <tr><td>L'immagine della telecamera è nera</td><td>Controlla che arrivi: <code>ros2 topic hz /blue/camera</code> deve dare circa 10. Se arriva ma è nera, prova <code>sensor_engine:=ogre</code>.</td></tr>
+      <tr><td>Il riquadro in RViz resta vuoto</td><td>Verifica che l'immagine arrivi con <code>ros2 topic hz /blue/camera</code>. Se non arriva nulla è il problema della riga sopra; se arriva, controlla il topic nel display <i>Occhi del robot</i>.</td></tr>
+      <tr><td>In RViz il modello 3D non compare</td><td>Serve il frame fisso <code>world</code>: in <i>Global Options → Fixed Frame</i> deve esserci <code>world</code>. Se è vuoto, le trasformate statiche non sono ancora partite: aspetta qualche secondo e riapri RViz.</td></tr>
+      <tr><td>In <code>~/exchange</code> nel container non c'è niente</td><td>La cartella deve chiamarsi esattamente <code>exchange</code> e stare nella home: <code>ls ~/exchange</code> su Linux e macOS, <code>dir $HOME\exchange</code> in PowerShell. Se l'hai creata dopo l'avvio, <code>docker compose up -d</code> ricrea il container e la collega.</td></tr>
+      <tr><td>Linux: <code>Permission denied</code> scrivendo in exchange</td><td>Se la cartella l'ha creata Docker, è di root: <code>sudo chown -R $USER: ~/exchange</code>. Se <code>id -u</code> sul tuo Linux non dà 1000, ricostruisci con <code>docker compose build --build-arg USER_UID=$(id -u) --build-arg USER_GID=$(id -g)</code>.</td></tr>
+      <tr><td><code>pull access denied for futbot</code> durante <code>up</code></td><td>Innocuo: Compose cerca l'immagine su Docker Hub prima di costruirla. La riga <code>pull_policy: build</code> nel compose lo evita.</td></tr>
+      <tr><td>Un processo viene terminato con <code>Killed</code></td><td>Memoria esaurita. Su Windows crea <code>C:\Users\NOME\.wslconfig</code> con <code>[wsl2]</code> e <code>swap=4GB</code> su due righe, poi <code>wsl --shutdown</code>.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Comandi di gestione</h3>
+  <table>
+    <tbody>
+      <tr><td><code>docker compose up -d</code></td><td>avvia il container</td></tr>
+      <tr><td><code>docker compose down</code></td><td>lo ferma e lo rimuove</td></tr>
+      <tr><td><code>docker compose logs -f</code></td><td>mostra l'output</td></tr>
+      <tr><td><code>docker compose exec futbot bash</code></td><td>apre un terminale nel container</td></tr>
+      <tr><td><code>docker compose build --no-cache</code></td><td>ricostruisce da zero</td></tr>
+      <tr><td><code>wsl --shutdown</code></td><td>solo Windows: libera la memoria dopo aver chiuso Docker Desktop</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Dentro il container</h3>
+  <table>
+    <tbody>
+      <tr><td><code>pgrep -c -f "gz sim server"</code></td><td>quante simulazioni sono in esecuzione: deve dare <b>1</b></td></tr>
+      <tr><td><code>pkill -f "gz sim"</code></td><td>chiude le simulazioni rimaste appese dopo un <kbd>Ctrl</kbd><kbd>C</kbd></td></tr>
+      <tr><td><code>gz topic -e -t /world/football/stats -n 1</code></td><td>legge il Real Time Factor da riga di comando</td></tr>
+      <tr><td><code>ros2 node list --no-daemon</code></td><td>elenca i nodi scavalcando il demone della CLI, che a volte risponde vuoto</td></tr>
+    </tbody>
+  </table>
+  <p>Se la palla si incastra contro una sponda, questo comando rimette palla e robot al centro, come dopo un gol:</p>
+  <div class="cmd">
+    <div class="cmd-head"><span class="cmd-where">Terminale nel container</span><button class="copy" type="button">Copia</button></div>
+    <pre>gz service -s /world/football/control --reqtype gz.msgs.WorldControl \
+  --reptype gz.msgs.Boolean --timeout 3000 --req 'reset: {all: true}'</pre>
+  </div>
+</section>
+
+<!-- ================================================================== -->
+<section>
+  <span class="sec-no">Riferimento</span>
+  <h2>Struttura del progetto</h2>
+  <div class="tree">
+<pre>futbot/
+├── docker-compose.yml          avvio del container
+├── docker-compose.linux.yml    solo Linux: finestre native con la scheda integrata
+├── docker-compose.nvidia.yml   solo Linux: in aggiunta al precedente, per la NVIDIA
+├── docker/
+│   ├── Dockerfile              ROS 2 Humble + Gazebo Harmonic + noVNC
+│   ├── entrypoint.sh
+│   ├── supervisord.conf        Xvfb, fluxbox, x11vnc, websockify (solo browser)
+│   ├── fluxbox-menu            voci del menu della scrivania
+│   ├── fluxbox-init            sfondo e barra delle finestre
+│   ├── fbsetbg                 imposta lo sfondo senza finestre di avviso
+│   ├── futbot-env.sh           ROS, workspace e thread di disegno per ogni shell
+│   └── wallpaper.png           lo sfondo della scrivania, sostituibile
+├── guida/                      questo documento
+├── template/
+│   ├── publisher_template.py   modello di nodo che pubblica
+│   └── subscriber_template.py  modello di nodo che ascolta
+├── tools/
+│   └── heartbeat_host.py       battito fuori da Docker, per la diagnosi dei blocchi
+└── ws/src/futbot/
+    ├── urdf/
+    │   └── futbot.urdf.xacro   il robot, con i numeri da regolare in testa
+    ├── worlds/
+    │   └── football.sdf        campo, porte, palla
+    ├── launch/
+    │   └── match.launch.py     avvia tutto
+    ├── rviz/
+    │   ├── fpv_blue.rviz       vista in prima persona, robot blue
+    │   └── fpv_gold.rviz       idem, robot gold
+    └── scripts/
+        ├── referee.py          gol, punteggio, ripartenza
+        └── stall_monitor.py    scopre chi si ferma quando la simulazione va a scatti</pre>
+  </div>
+  <p>I file sono commentati in italiano. Nel file xacro del robot tutte le misure e le masse sono raccolte in testa, quindi si possono cambiare senza cercarle nel corpo del modello.</p>
+</section>
+
+</div>
+
+<footer>
+  <div class="wrap">ROS 2 Humble · Gazebo Harmonic · Docker · desktop nel browser via noVNC</div>
+</footer>
+
+<script>
+/* ---- schede del sistema operativo: ogni gruppo e' indipendente ---- */
+(function(){
+  var p = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
+  var os = /Win/i.test(p) ? 'win' : (/Mac/i.test(p) ? 'mac' : 'linux');
+  document.querySelectorAll('.ostabs').forEach(function(group){
+    var tabs = Array.prototype.slice.call(group.querySelectorAll('.ostab'));
+    function show(idx){
+      tabs.forEach(function(t,i){
+        var on = (i === idx);
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+        document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+      });
+    }
+    tabs.forEach(function(t,i){
+      t.addEventListener('click', function(){ show(i); });
+      t.addEventListener('keydown', function(e){
+        if (e.key === 'ArrowRight') { var k=(i+1)%tabs.length; show(k); tabs[k].focus(); }
+        if (e.key === 'ArrowLeft')  { var k=(i-1+tabs.length)%tabs.length; show(k); tabs[k].focus(); }
+      });
+    });
+    /* preseleziona la scheda del sistema in uso */
+    var pick = 0;
+    tabs.forEach(function(t,i){
+      var tags = (t.getAttribute('data-os') || '').split(' ');
+      if (tags.indexOf(os) >= 0) pick = i;
+    });
+    show(pick);
+  });
+})();
+
+/* ---- pulsanti copia ---- */
+document.querySelectorAll('.copy').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    var text = btn.closest('.cmd').querySelector('pre').innerText;
+    var ok = function(){
+      btn.textContent = 'Copiato';
+      setTimeout(function(){ btn.textContent = 'Copia'; }, 1500);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(ok).catch(function(){ legacy(text, ok); });
+    } else { legacy(text, ok); }
+  });
+});
+function legacy(text, cb){
+  var ta = document.createElement('textarea');
+  ta.value = text; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); cb(); } catch(e) {}
+  document.body.removeChild(ta);
+}
+</script>
+</body>
+</html>

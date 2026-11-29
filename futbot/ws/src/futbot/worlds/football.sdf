@@ -1,0 +1,320 @@
+<?xml version="1.0" ?>
+<!--
+  football.sdf - campo da calcio per futbot (Gazebo Harmonic)
+  ==========================================================================
+  Tutto il mondo e' costruito con primitive (box, cilindri, sfere): nessuna
+  mesh, nessuna texture, nessun modello da scaricare da Fuel. Questo e'
+  deliberato: un mondo che si apre in pochi secondi anche in rendering
+  software, senza dipendere dalla rete.
+
+  Scelte che fanno la differenza sulle macchine lente, in ordine di peso:
+    1. <shadows>false</shadows>            le ombre raddoppiano il costo
+    2. una sola luce direzionale, senza cast_shadows
+    3. max_step_size 0.002 invece di 0.001  meta' dei passi di fisica
+    4. nessun cielo procedurale
+  ==========================================================================
+-->
+<sdf version="1.9">
+  <world name="football">
+
+    <!-- ==================================================================
+         FISICA
+         0.002 s = 500 Hz. Il default di Gazebo e' 0.001 (1000 Hz): dimezzare
+         i passi dimezza il lavoro della CPU. Sotto gli 0.004 il contatto
+         ruota-terreno comincia a vibrare, quindi 0.002 e' il compromesso.
+         ================================================================== -->
+    <physics name="fast" type="dart">
+      <max_step_size>0.002</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+      <real_time_update_rate>500</real_time_update_rate>
+    </physics>
+
+    <gravity>0 0 -9.81</gravity>
+
+    <!-- ==================================================================
+         SISTEMI
+         ================================================================== -->
+    <plugin filename="gz-sim-physics-system"
+            name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system"
+            name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system"
+            name="gz::sim::systems::SceneBroadcaster"/>
+    <!-- IMU: pura fisica, non tocca il motore grafico -->
+    <plugin filename="gz-sim-imu-system"
+            name="gz::sim::systems::Imu"/>
+    <!-- Disegna i sensori che hanno bisogno di grafica: la telecamera
+         negli occhi del robot e, se acceso, il lidar.
+         Il motore di rendering NON e' fissato qui di proposito: lo decide
+         il launch con l'opzione render-engine-server. Il default e' ogre2:
+         con ogre, la versione 1, la fisica si bloccava per secondi ogni
+         volta che la telecamera doveva produrre un'immagine. -->
+    <plugin filename="gz-sim-sensors-system"
+            name="gz::sim::systems::Sensors"/>
+
+    <!-- ==================================================================
+         ASPETTO
+         ================================================================== -->
+    <scene>
+      <ambient>0.85 0.85 0.88 1</ambient>
+      <background>0.45 0.62 0.80 1</background>
+      <shadows>false</shadows>
+      <grid>false</grid>
+    </scene>
+
+    <light type="directional" name="sun">
+      <pose>0 0 10 0 0 0</pose>
+      <cast_shadows>false</cast_shadows>
+      <diffuse>1 1 1 1</diffuse>
+      <specular>0.1 0.1 0.1 1</specular>
+      <direction>-0.4 0.3 -0.9</direction>
+      <attenuation>
+        <range>100</range>
+        <constant>1.0</constant>
+        <linear>0.0</linear>
+        <quadratic>0.0</quadratic>
+      </attenuation>
+    </light>
+
+    <!-- ==================================================================
+         TERRENO
+         ================================================================== -->
+    <model name="pitch">
+      <static>true</static>
+      <link name="surface">
+        <collision name="c">
+          <geometry><plane><normal>0 0 1</normal><size>40 40</size></plane></geometry>
+          <surface>
+            <friction><ode><mu>0.85</mu><mu2>0.85</mu2></ode></friction>
+          </surface>
+        </collision>
+        <visual name="grass">
+          <geometry><box><size>12.0 8.0 0.01</size></box></geometry>
+          <pose>0 0 -0.005 0 0 0</pose>
+          <material>
+            <ambient>0.12 0.42 0.16 1</ambient>
+            <diffuse>0.16 0.52 0.20 1</diffuse>
+          </material>
+        </visual>
+        <!-- fascia esterna piu' scura, da' profondita' al campo -->
+        <visual name="surround">
+          <geometry><box><size>16.0 11.0 0.008</size></box></geometry>
+          <pose>0 0 -0.008 0 0 0</pose>
+          <material>
+            <ambient>0.09 0.30 0.12 1</ambient>
+            <diffuse>0.11 0.36 0.14 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- segnature: solo visual, nessuna collisione -->
+    <model name="markings">
+      <static>true</static>
+      <link name="lines">
+        <visual name="halfway">
+          <pose>0 0 0.003 0 0 0</pose>
+          <geometry><box><size>0.07 6.4 0.002</size></box></geometry>
+          <material><ambient>0.9 0.9 0.9 1</ambient><diffuse>1 1 1 1</diffuse></material>
+        </visual>
+        <visual name="center_spot">
+          <pose>0 0 0.003 0 0 0</pose>
+          <geometry><cylinder><radius>0.10</radius><length>0.002</length></cylinder></geometry>
+          <material><ambient>0.9 0.9 0.9 1</ambient><diffuse>1 1 1 1</diffuse></material>
+        </visual>
+        <visual name="area_west">
+          <pose>-3.6 0 0.003 0 0 0</pose>
+          <geometry><box><size>0.07 3.2 0.002</size></box></geometry>
+          <material><ambient>0.9 0.9 0.9 1</ambient><diffuse>1 1 1 1</diffuse></material>
+        </visual>
+        <visual name="area_east">
+          <pose>3.6 0 0.003 0 0 0</pose>
+          <geometry><box><size>0.07 3.2 0.002</size></box></geometry>
+          <material><ambient>0.9 0.9 0.9 1</ambient><diffuse>1 1 1 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- ==================================================================
+         SPONDE
+         Tengono la palla in gioco: senza queste la partita e' un continuo
+         rincorrere il pallone fuori campo.
+         ================================================================== -->
+    <model name="boards">
+      <static>true</static>
+      <link name="walls">
+        <!-- lati lunghi -->
+        <collision name="n"><pose>0 3.25 0.1 0 0 0</pose>
+          <geometry><box><size>10.4 0.1 0.2</size></box></geometry></collision>
+        <visual name="nv"><pose>0 3.25 0.1 0 0 0</pose>
+          <geometry><box><size>10.4 0.1 0.2</size></box></geometry>
+          <material><ambient>0.85 0.85 0.87 1</ambient><diffuse>0.92 0.92 0.94 1</diffuse></material></visual>
+
+        <collision name="s"><pose>0 -3.25 0.1 0 0 0</pose>
+          <geometry><box><size>10.4 0.1 0.2</size></box></geometry></collision>
+        <visual name="sv"><pose>0 -3.25 0.1 0 0 0</pose>
+          <geometry><box><size>10.4 0.1 0.2</size></box></geometry>
+          <material><ambient>0.85 0.85 0.87 1</ambient><diffuse>0.92 0.92 0.94 1</diffuse></material></visual>
+
+        <!-- fondi, lasciando aperta la bocca della porta fra y=-0.8 e y=0.8 -->
+        <collision name="w1"><pose>-5.15 2.05 0.1 0 0 0</pose>
+          <geometry><box><size>0.1 2.3 0.2</size></box></geometry></collision>
+        <visual name="w1v"><pose>-5.15 2.05 0.1 0 0 0</pose>
+          <geometry><box><size>0.1 2.3 0.2</size></box></geometry>
+          <material><ambient>0.85 0.85 0.87 1</ambient><diffuse>0.92 0.92 0.94 1</diffuse></material></visual>
+
+        <collision name="w2"><pose>-5.15 -2.05 0.1 0 0 0</pose>
+          <geometry><box><size>0.1 2.3 0.2</size></box></geometry></collision>
+        <visual name="w2v"><pose>-5.15 -2.05 0.1 0 0 0</pose>
+          <geometry><box><size>0.1 2.3 0.2</size></box></geometry>
+          <material><ambient>0.85 0.85 0.87 1</ambient><diffuse>0.92 0.92 0.94 1</diffuse></material></visual>
+
+        <collision name="e1"><pose>5.15 2.05 0.1 0 0 0</pose>
+          <geometry><box><size>0.1 2.3 0.2</size></box></geometry></collision>
+        <visual name="e1v"><pose>5.15 2.05 0.1 0 0 0</pose>
+          <geometry><box><size>0.1 2.3 0.2</size></box></geometry>
+          <material><ambient>0.85 0.85 0.87 1</ambient><diffuse>0.92 0.92 0.94 1</diffuse></material></visual>
+
+        <collision name="e2"><pose>5.15 -2.05 0.1 0 0 0</pose>
+          <geometry><box><size>0.1 2.3 0.2</size></box></geometry></collision>
+        <visual name="e2v"><pose>5.15 -2.05 0.1 0 0 0</pose>
+          <geometry><box><size>0.1 2.3 0.2</size></box></geometry>
+          <material><ambient>0.85 0.85 0.87 1</ambient><diffuse>0.92 0.92 0.94 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <!-- ==================================================================
+         PORTE
+         Pali e traversa a x = +-5.10, fondo rete a x = +-5.45.
+         L'arbitro considera gol quando |x| della palla supera 5.20
+         con |y| < 0.78.
+         ================================================================== -->
+    <model name="goal_west">
+      <static>true</static>
+      <link name="frame">
+        <visual name="post_n"><pose>-5.10 0.80 0.25 0 0 0</pose>
+          <geometry><cylinder><radius>0.04</radius><length>0.5</length></cylinder></geometry>
+          <material><ambient>0.95 0.95 0.95 1</ambient><diffuse>1 1 1 1</diffuse></material></visual>
+        <collision name="cpost_n"><pose>-5.10 0.80 0.25 0 0 0</pose>
+          <geometry><cylinder><radius>0.04</radius><length>0.5</length></cylinder></geometry></collision>
+
+        <visual name="post_s"><pose>-5.10 -0.80 0.25 0 0 0</pose>
+          <geometry><cylinder><radius>0.04</radius><length>0.5</length></cylinder></geometry>
+          <material><ambient>0.95 0.95 0.95 1</ambient><diffuse>1 1 1 1</diffuse></material></visual>
+        <collision name="cpost_s"><pose>-5.10 -0.80 0.25 0 0 0</pose>
+          <geometry><cylinder><radius>0.04</radius><length>0.5</length></cylinder></geometry></collision>
+
+        <visual name="bar"><pose>-5.10 0 0.50 1.5708 0 0</pose>
+          <geometry><cylinder><radius>0.04</radius><length>1.6</length></cylinder></geometry>
+          <material><ambient>0.95 0.95 0.95 1</ambient><diffuse>1 1 1 1</diffuse></material></visual>
+        <collision name="cbar"><pose>-5.10 0 0.50 1.5708 0 0</pose>
+          <geometry><cylinder><radius>0.04</radius><length>1.6</length></cylinder></geometry></collision>
+
+        <visual name="net"><pose>-5.45 0 0.25 0 0 0</pose>
+          <geometry><box><size>0.04 1.68 0.5</size></box></geometry>
+          <material><ambient>0.80 0.82 0.85 0.55</ambient><diffuse>0.88 0.90 0.92 0.55</diffuse></material></visual>
+        <collision name="cnet"><pose>-5.45 0 0.25 0 0 0</pose>
+          <geometry><box><size>0.04 1.68 0.5</size></box></geometry></collision>
+      </link>
+    </model>
+
+    <model name="goal_east">
+      <static>true</static>
+      <link name="frame">
+        <visual name="post_n"><pose>5.10 0.80 0.25 0 0 0</pose>
+          <geometry><cylinder><radius>0.04</radius><length>0.5</length></cylinder></geometry>
+          <material><ambient>0.95 0.95 0.95 1</ambient><diffuse>1 1 1 1</diffuse></material></visual>
+        <collision name="cpost_n"><pose>5.10 0.80 0.25 0 0 0</pose>
+          <geometry><cylinder><radius>0.04</radius><length>0.5</length></cylinder></geometry></collision>
+
+        <visual name="post_s"><pose>5.10 -0.80 0.25 0 0 0</pose>
+          <geometry><cylinder><radius>0.04</radius><length>0.5</length></cylinder></geometry>
+          <material><ambient>0.95 0.95 0.95 1</ambient><diffuse>1 1 1 1</diffuse></material></visual>
+        <collision name="cpost_s"><pose>5.10 -0.80 0.25 0 0 0</pose>
+          <geometry><cylinder><radius>0.04</radius><length>0.5</length></cylinder></geometry></collision>
+
+        <visual name="bar"><pose>5.10 0 0.50 1.5708 0 0</pose>
+          <geometry><cylinder><radius>0.04</radius><length>1.6</length></cylinder></geometry>
+          <material><ambient>0.95 0.95 0.95 1</ambient><diffuse>1 1 1 1</diffuse></material></visual>
+        <collision name="cbar"><pose>5.10 0 0.50 1.5708 0 0</pose>
+          <geometry><cylinder><radius>0.04</radius><length>1.6</length></cylinder></geometry></collision>
+
+        <visual name="net"><pose>5.45 0 0.25 0 0 0</pose>
+          <geometry><box><size>0.04 1.68 0.5</size></box></geometry>
+          <material><ambient>0.80 0.82 0.85 0.55</ambient><diffuse>0.88 0.90 0.92 0.55</diffuse></material></visual>
+        <collision name="cnet"><pose>5.45 0 0.25 0 0 0</pose>
+          <geometry><box><size>0.04 1.68 0.5</size></box></geometry></collision>
+      </link>
+    </model>
+
+    <!-- ==================================================================
+         PALLA
+         Raggio 7 cm su un robot alto 67 cm. Attrito basso perche' rotoli,
+         rimbalzo moderato.
+
+         Il PosePublisher e' il "sensore" che sostituisce la telecamera:
+         pubblica la posizione della palla senza renderizzare nulla.
+         La usa l'arbitro per contare i gol.
+         ================================================================== -->
+    <model name="ball">
+      <pose>0 0 0.07 0 0 0</pose>
+      <link name="body">
+        <inertial>
+          <mass>0.15</mass>
+          <inertia>
+            <ixx>0.000294</ixx><ixy>0</ixy><ixz>0</ixz>
+            <iyy>0.000294</iyy><iyz>0</iyz>
+            <izz>0.000294</izz>
+          </inertia>
+        </inertial>
+        <collision name="c">
+          <geometry><sphere><radius>0.07</radius></sphere></geometry>
+          <surface>
+            <friction><ode><mu>0.25</mu><mu2>0.25</mu2></ode></friction>
+            <bounce>
+              <restitution_coefficient>0.55</restitution_coefficient>
+              <threshold>0.01</threshold>
+            </bounce>
+          </surface>
+        </collision>
+        <visual name="v">
+          <geometry><sphere><radius>0.07</radius></sphere></geometry>
+          <material>
+            <ambient>0.92 0.92 0.92 1</ambient>
+            <diffuse>1 1 1 1</diffuse>
+            <specular>0.3 0.3 0.3 1</specular>
+          </material>
+        </visual>
+        <!-- pentagoni finti: due dischetti scuri, bastano a far vedere
+             che la palla sta rotolando -->
+        <visual name="dot_a">
+          <pose>0.0695 0 0 0 1.5708 0</pose>
+          <geometry><cylinder><radius>0.026</radius><length>0.002</length></cylinder></geometry>
+          <material><ambient>0.1 0.1 0.1 1</ambient><diffuse>0.15 0.15 0.15 1</diffuse></material>
+        </visual>
+        <visual name="dot_b">
+          <pose>0 0.0695 0 1.5708 0 0</pose>
+          <geometry><cylinder><radius>0.026</radius><length>0.002</length></cylinder></geometry>
+          <material><ambient>0.1 0.1 0.1 1</ambient><diffuse>0.15 0.15 0.15 1</diffuse></material>
+        </visual>
+        <visual name="dot_c">
+          <pose>0 0 0.0695 0 0 0</pose>
+          <geometry><cylinder><radius>0.026</radius><length>0.002</length></cylinder></geometry>
+          <material><ambient>0.1 0.1 0.1 1</ambient><diffuse>0.15 0.15 0.15 1</diffuse></material>
+        </visual>
+      </link>
+
+      <plugin filename="gz-sim-pose-publisher-system"
+              name="gz::sim::systems::PosePublisher">
+        <publish_link_pose>false</publish_link_pose>
+        <publish_collision_pose>false</publish_collision_pose>
+        <publish_visual_pose>false</publish_visual_pose>
+        <publish_nested_model_pose>false</publish_nested_model_pose>
+        <publish_model_pose>true</publish_model_pose>
+        <use_pose_vector_msg>false</use_pose_vector_msg>
+        <update_frequency>25</update_frequency>
+      </plugin>
+    </model>
+
+  </world>
+</sdf>

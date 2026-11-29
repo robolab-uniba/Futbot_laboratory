@@ -1,0 +1,651 @@
+<?xml version="1.0"?>
+<!--
+  futbot.urdf.xacro
+  ==================================================================
+  Robot calciatore: torso umanoide, due gambe che terminano in ruote
+  motrici, un piattello calciatore attuato davanti.
+
+  SCELTA DI PROGETTO: il robot NON si autobilancia.
+  Le gambe sono rigide e c'e' un pattino dietro, quindi l'insieme e'
+  un treppiede: due ruote motrici + un punto d'appoggio. Si guida
+  come un differential drive e non cade mai.
+  Un bipede che si bilancia davvero richiede un controllore di
+  equilibrio, cade continuamente e costa molta CPU: inadatto a un
+  laboratorio dove deve funzionare su qualunque portatile.
+
+  TUTTI I NUMERI DA REGOLARE SONO NELLE PROPERTY QUI SOTTO.
+  ==================================================================
+-->
+<robot name="futbot" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ============================================================= -->
+  <!-- Argomenti                                                      -->
+  <!-- ============================================================= -->
+  <!-- prefisso dei nomi di link e giunti, per avere due robot distinti -->
+  <xacro:arg name="prefix" default=""/>
+  <!-- namespace dei topic Gazebo: /blue/cmd_vel, /gold/cmd_vel, ... -->
+  <xacro:arg name="ns" default="blue"/>
+  <!-- colore maglia: rgba -->
+  <xacro:arg name="shirt" default="0.05 0.25 0.85 1"/>
+  <xacro:arg name="trim" default="1.0 0.85 0.10 1"/>
+  <!-- lidar 2D: costa rendering, quindi spento per difetto -->
+  <xacro:arg name="use_lidar" default="false"/>
+  <!-- telecamera negli occhi, per la vista in prima persona in RViz.
+       Il costo di una camera simulata si misura in pixel al secondo:
+       larghezza x altezza x frequenza. 320x240 a 10 Hz sono 0,77 Mpx/s,
+       cioe' 48 volte meno di una 1280x960 a 30 Hz. E' questo che la rende
+       accettabile anche senza scheda video. -->
+  <xacro:arg name="use_camera" default="true"/>
+  <xacro:arg name="cam_w"   default="320"/>
+  <xacro:arg name="cam_h"   default="240"/>
+  <xacro:arg name="cam_fps" default="10"/>
+
+  <xacro:property name="P"     value="$(arg prefix)"/>
+  <xacro:property name="NS"    value="$(arg ns)"/>
+  <xacro:property name="shirt" value="$(arg shirt)"/>
+  <xacro:property name="trim"  value="$(arg trim)"/>
+
+  <!-- ============================================================= -->
+  <!-- Geometria (metri) e masse (kg)                                 -->
+  <!-- ============================================================= -->
+  <xacro:property name="hip_x"   value="0.20"/>
+  <xacro:property name="hip_y"   value="0.24"/>
+  <xacro:property name="hip_z"   value="0.10"/>
+  <xacro:property name="hip_m"   value="3.00"/>
+  <!-- Baricentro arretrato: e' questo numero che tiene in piedi il robot.
+       Il bacino e' la massa dominante, spostarne il centro dietro l'asse
+       delle ruote fa appoggiare l'insieme sul pattino posteriore.
+       Quanto arretrato serve? Il robot si ribalta in avanti quando
+       l'accelerazione supera  g * (arretramento) / (altezza baricentro).
+       Con -0.07 m qui il baricentro finisce a circa 34 mm dietro l'asse e
+       l'altezza e' circa 0.20 m, quindi la soglia e' 1.6 m/s^2: per questo
+       la trazione piu' sotto e' limitata a 1.0 m/s^2. Se cambi uno dei due
+       numeri, ricontrolla anche l'altro. -->
+  <xacro:property name="hip_com_x" value="-0.070"/>
+
+  <!-- torso e testa volutamente leggeri: tenere la massa in basso alza
+       la soglia di ribaltamento -->
+  <xacro:property name="torso_x" value="0.18"/>
+  <xacro:property name="torso_y" value="0.22"/>
+  <xacro:property name="torso_z" value="0.24"/>
+  <xacro:property name="torso_m" value="0.60"/>
+
+  <xacro:property name="head_x"  value="0.12"/>
+  <xacro:property name="head_y"  value="0.14"/>
+  <xacro:property name="head_z"  value="0.12"/>
+  <xacro:property name="head_m"  value="0.15"/>
+
+  <!-- collo: due giunti attuati, imbardata (pan) e beccheggio (tilt) -->
+  <xacro:property name="neck_r"  value="0.026"/>
+  <xacro:property name="neck_l"  value="0.045"/>
+  <xacro:property name="neck_m"  value="0.08"/>
+
+  <!-- posizione della telecamera sulla testa: fra i due occhi.
+       Lo stesso scostamento viene usato due volte, per il link camera_link
+       che serve al TF e per la <pose> del sensore: tenerlo in una property
+       evita che i due si disallineino. -->
+  <xacro:property name="cam_fwd" value="0.062"/>
+  <xacro:property name="cam_up"  value="0.018"/>
+
+  <xacro:property name="arm_r"   value="0.025"/>
+  <xacro:property name="arm_l"   value="0.20"/>
+  <xacro:property name="arm_m"   value="0.12"/>
+
+  <xacro:property name="leg_r"   value="0.030"/>
+  <xacro:property name="leg_l"   value="0.16"/>
+  <xacro:property name="leg_m"   value="0.30"/>
+  <xacro:property name="leg_y"   value="0.100"/>
+
+  <xacro:property name="wheel_r" value="0.075"/>
+  <xacro:property name="wheel_w" value="0.040"/>
+  <xacro:property name="wheel_m" value="0.60"/>
+  <xacro:property name="wheel_y" value="0.135"/>
+
+  <xacro:property name="skid_r"  value="0.030"/>
+  <xacro:property name="skid_m"  value="0.15"/>
+
+  <xacro:property name="boot_x"  value="0.13"/>
+  <xacro:property name="boot_y"  value="0.15"/>
+  <xacro:property name="boot_z"  value="0.035"/>
+  <xacro:property name="boot_m"  value="0.18"/>
+
+  <!-- altezza del centro anche da terra = raggio ruota + sbraccio gamba -->
+  <xacro:property name="hip_h"   value="0.220"/>
+  <xacro:property name="wheel_dz" value="${wheel_r - hip_h}"/>
+
+  <!-- ============================================================= -->
+  <!-- Macro di comodo per le inerzie                                 -->
+  <!-- ============================================================= -->
+  <xacro:macro name="box_inertia" params="m x y z *origin">
+    <inertial>
+      <xacro:insert_block name="origin"/>
+      <mass value="${m}"/>
+      <inertia ixx="${m*(y*y+z*z)/12.0}" ixy="0" ixz="0"
+               iyy="${m*(x*x+z*z)/12.0}" iyz="0"
+               izz="${m*(x*x+y*y)/12.0}"/>
+    </inertial>
+  </xacro:macro>
+
+  <xacro:macro name="cyl_inertia" params="m r l *origin">
+    <inertial>
+      <xacro:insert_block name="origin"/>
+      <mass value="${m}"/>
+      <inertia ixx="${m*(3.0*r*r+l*l)/12.0}" ixy="0" ixz="0"
+               iyy="${m*(3.0*r*r+l*l)/12.0}" iyz="0"
+               izz="${m*r*r/2.0}"/>
+    </inertial>
+  </xacro:macro>
+
+  <xacro:macro name="sph_inertia" params="m r *origin">
+    <inertial>
+      <xacro:insert_block name="origin"/>
+      <mass value="${m}"/>
+      <inertia ixx="${0.4*m*r*r}" ixy="0" ixz="0"
+               iyy="${0.4*m*r*r}" iyz="0"
+               izz="${0.4*m*r*r}"/>
+    </inertial>
+  </xacro:macro>
+
+  <material name="${P}shirt"><color rgba="${shirt}"/></material>
+  <material name="${P}trim"><color rgba="${trim}"/></material>
+  <material name="${P}dark"><color rgba="0.12 0.12 0.14 1"/></material>
+  <material name="${P}skin"><color rgba="0.72 0.52 0.38 1"/></material>
+  <material name="${P}eyewhite"><color rgba="0.96 0.96 0.94 1"/></material>
+  <material name="${P}lens"><color rgba="0.20 0.75 0.85 1"/></material>
+
+  <!-- ============================================================= -->
+  <!-- BACINO: link radice, massa dominante, baricentro arretrato      -->
+  <!-- ============================================================= -->
+  <link name="${P}base_link">
+    <visual>
+      <geometry><box size="${hip_x} ${hip_y} ${hip_z}"/></geometry>
+      <material name="${P}dark"/>
+    </visual>
+    <collision>
+      <geometry><box size="${hip_x} ${hip_y} ${hip_z}"/></geometry>
+    </collision>
+    <xacro:box_inertia m="${hip_m}" x="${hip_x}" y="${hip_y}" z="${hip_z}">
+      <origin xyz="${hip_com_x} 0 0" rpy="0 0 0"/>
+    </xacro:box_inertia>
+  </link>
+
+  <!-- ============================================================= -->
+  <!-- TORSO con il numero 10 e TESTA                                 -->
+  <!-- ============================================================= -->
+  <link name="${P}torso">
+    <visual>
+      <geometry><box size="${torso_x} ${torso_y} ${torso_z}"/></geometry>
+      <material name="${P}shirt"/>
+    </visual>
+    <!-- fascia orizzontale: solo estetica, nessuna collisione -->
+    <visual>
+      <origin xyz="0 0 -0.065" rpy="0 0 0"/>
+      <geometry><box size="${torso_x+0.004} ${torso_y+0.004} 0.035"/></geometry>
+      <material name="${P}trim"/>
+    </visual>
+    <!-- targhetta del numero sul petto -->
+    <visual>
+      <origin xyz="${torso_x/2+0.003} 0 0.035" rpy="0 0 0"/>
+      <geometry><box size="0.004 0.085 0.085"/></geometry>
+      <material name="${P}trim"/>
+    </visual>
+    <collision>
+      <geometry><box size="${torso_x} ${torso_y} ${torso_z}"/></geometry>
+    </collision>
+    <xacro:box_inertia m="${torso_m}" x="${torso_x}" y="${torso_y}" z="${torso_z}">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </xacro:box_inertia>
+  </link>
+  <joint name="${P}torso_joint" type="fixed">
+    <parent link="${P}base_link"/>
+    <child  link="${P}torso"/>
+    <origin xyz="0 0 ${hip_z/2 + torso_z/2}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ============================================================= -->
+  <!-- COLLO: due giunti attuati in serie.                            -->
+  <!-- pan  = ruota la testa a sinistra e a destra (asse z)           -->
+  <!-- tilt = alza e abbassa lo sguardo (asse y)                      -->
+  <!-- Sono revolute e non fixed anche per una ragione tecnica: nella -->
+  <!-- conversione URDF -> SDF i link uniti da giunti fissi vengono   -->
+  <!-- fusi nel padre, e un sensore montato su un link fuso si perde. -->
+  <!-- Con la testa su giunti mobili il link sopravvive e la          -->
+  <!-- telecamera resta dove l'abbiamo messa.                         -->
+  <!-- ============================================================= -->
+  <link name="${P}neck">
+    <visual>
+      <geometry><cylinder radius="${neck_r}" length="${neck_l}"/></geometry>
+      <material name="${P}dark"/>
+    </visual>
+    <xacro:cyl_inertia m="${neck_m}" r="${neck_r}" l="${neck_l}">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </xacro:cyl_inertia>
+  </link>
+  <joint name="${P}neck_pan_joint" type="revolute">
+    <parent link="${P}torso"/>
+    <child  link="${P}neck"/>
+    <origin xyz="0 0 ${torso_z/2 + neck_l/2}" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-1.60" upper="1.60" effort="6.0" velocity="4.0"/>
+    <dynamics damping="0.02" friction="0.01"/>
+  </joint>
+
+  <link name="${P}head">
+    <visual>
+      <geometry><box size="${head_x} ${head_y} ${head_z}"/></geometry>
+      <material name="${P}skin"/>
+    </visual>
+    <!-- fascia in fronte -->
+    <visual>
+      <origin xyz="${head_x/2-0.004} 0 0.040" rpy="0 0 0"/>
+      <geometry><box size="0.012 ${head_y-0.008} 0.026"/></geometry>
+      <material name="${P}trim"/>
+    </visual>
+    <!-- occhi: fra i due c'e' la telecamera -->
+    <visual>
+      <origin xyz="${head_x/2-0.002} 0.034 ${cam_up}" rpy="0 1.5708 0"/>
+      <geometry><cylinder radius="0.017" length="0.008"/></geometry>
+      <material name="${P}eyewhite"/>
+    </visual>
+    <visual>
+      <origin xyz="${head_x/2+0.003} 0.034 ${cam_up}" rpy="0 1.5708 0"/>
+      <geometry><cylinder radius="0.008" length="0.004"/></geometry>
+      <material name="${P}dark"/>
+    </visual>
+    <visual>
+      <origin xyz="${head_x/2-0.002} -0.034 ${cam_up}" rpy="0 1.5708 0"/>
+      <geometry><cylinder radius="0.017" length="0.008"/></geometry>
+      <material name="${P}eyewhite"/>
+    </visual>
+    <visual>
+      <origin xyz="${head_x/2+0.003} -0.034 ${cam_up}" rpy="0 1.5708 0"/>
+      <geometry><cylinder radius="0.008" length="0.004"/></geometry>
+      <material name="${P}dark"/>
+    </visual>
+    <collision>
+      <geometry><box size="${head_x} ${head_y} ${head_z}"/></geometry>
+    </collision>
+    <xacro:box_inertia m="${head_m}" x="${head_x}" y="${head_y}" z="${head_z}">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </xacro:box_inertia>
+  </link>
+  <joint name="${P}neck_tilt_joint" type="revolute">
+    <parent link="${P}neck"/>
+    <child  link="${P}head"/>
+    <origin xyz="0 0 ${neck_l/2 + head_z/2}" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <!-- positivo = sguardo in basso -->
+    <limit lower="-0.55" upper="0.70" effort="6.0" velocity="4.0"/>
+    <dynamics damping="0.02" friction="0.01"/>
+  </joint>
+
+  <!-- Link della telecamera: esiste per il TF e per RViz.
+       Nel modello SDF viene fuso nella testa perche' il giunto e' fisso,
+       ma il sensore vero e' dichiarato piu' sotto su ${P}head con la
+       stessa <pose>, quindi la posizione coincide. -->
+  <link name="${P}camera_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 1.5708 0"/>
+      <geometry><cylinder radius="0.009" length="0.006"/></geometry>
+      <material name="${P}lens"/>
+    </visual>
+    <inertial>
+      <mass value="0.01"/>
+      <inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/>
+    </inertial>
+  </link>
+  <joint name="${P}camera_joint" type="fixed">
+    <parent link="${P}head"/>
+    <child  link="${P}camera_link"/>
+    <origin xyz="${cam_fwd} 0 ${cam_up}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ============================================================= -->
+  <!-- BRACCIA: solo silhouette, giunti fissi                         -->
+  <!-- ============================================================= -->
+  <xacro:macro name="arm" params="side sign">
+    <link name="${P}arm_${side}">
+      <visual>
+        <geometry><cylinder radius="${arm_r}" length="${arm_l}"/></geometry>
+        <material name="${P}skin"/>
+      </visual>
+      <collision>
+        <geometry><cylinder radius="${arm_r}" length="${arm_l}"/></geometry>
+      </collision>
+      <xacro:cyl_inertia m="${arm_m}" r="${arm_r}" l="${arm_l}">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+      </xacro:cyl_inertia>
+    </link>
+    <joint name="${P}arm_${side}_joint" type="fixed">
+      <parent link="${P}torso"/>
+      <child  link="${P}arm_${side}"/>
+      <origin xyz="0 ${sign*(torso_y/2 + arm_r + 0.005)} ${torso_z/2 - arm_l/2 - 0.02}"
+              rpy="0 0 0"/>
+    </joint>
+  </xacro:macro>
+  <xacro:arm side="l" sign="1"/>
+  <xacro:arm side="r" sign="-1"/>
+
+  <!-- ============================================================= -->
+  <!-- GAMBE rigide + RUOTE MOTRICI all'estremita'                    -->
+  <!-- ============================================================= -->
+  <xacro:macro name="leg" params="side sign">
+    <link name="${P}leg_${side}">
+      <visual>
+        <geometry><cylinder radius="${leg_r}" length="${leg_l}"/></geometry>
+        <material name="${P}dark"/>
+      </visual>
+      <collision>
+        <geometry><cylinder radius="${leg_r}" length="${leg_l}"/></geometry>
+      </collision>
+      <xacro:cyl_inertia m="${leg_m}" r="${leg_r}" l="${leg_l}">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+      </xacro:cyl_inertia>
+    </link>
+    <joint name="${P}leg_${side}_joint" type="fixed">
+      <parent link="${P}base_link"/>
+      <child  link="${P}leg_${side}"/>
+      <origin xyz="0 ${sign*leg_y} ${-hip_z/2 - leg_l/2 + 0.01}" rpy="0 0 0"/>
+    </joint>
+
+    <link name="${P}wheel_${side}">
+      <visual>
+        <origin xyz="0 0 0" rpy="1.5707963 0 0"/>
+        <geometry><cylinder radius="${wheel_r}" length="${wheel_w}"/></geometry>
+        <material name="${P}trim"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="1.5707963 0 0"/>
+        <geometry><cylinder radius="${wheel_r}" length="${wheel_w}"/></geometry>
+      </collision>
+      <inertial>
+        <origin xyz="0 0 0" rpy="1.5707963 0 0"/>
+        <mass value="${wheel_m}"/>
+        <inertia ixx="${wheel_m*(3.0*wheel_r*wheel_r + wheel_w*wheel_w)/12.0}" ixy="0" ixz="0"
+                 iyy="${wheel_m*(3.0*wheel_r*wheel_r + wheel_w*wheel_w)/12.0}" iyz="0"
+                 izz="${wheel_m*wheel_r*wheel_r/2.0}"/>
+      </inertial>
+    </link>
+    <joint name="${P}wheel_${side}_joint" type="continuous">
+      <parent link="${P}base_link"/>
+      <child  link="${P}wheel_${side}"/>
+      <origin xyz="0 ${sign*wheel_y} ${wheel_dz}" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+      <dynamics damping="0.02" friction="0.02"/>
+    </joint>
+  </xacro:macro>
+  <xacro:leg side="l" sign="1"/>
+  <xacro:leg side="r" sign="-1"/>
+
+  <!-- ============================================================= -->
+  <!-- PATTINO POSTERIORE: il terzo punto d'appoggio                  -->
+  <!-- ============================================================= -->
+  <link name="${P}skid">
+    <visual>
+      <geometry><sphere radius="${skid_r}"/></geometry>
+      <material name="${P}dark"/>
+    </visual>
+    <collision>
+      <geometry><sphere radius="${skid_r}"/></geometry>
+    </collision>
+    <xacro:sph_inertia m="${skid_m}" r="${skid_r}">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </xacro:sph_inertia>
+  </link>
+  <joint name="${P}skid_joint" type="fixed">
+    <parent link="${P}base_link"/>
+    <child  link="${P}skid"/>
+    <!-- bordo inferiore 5 mm sopra terra: il robot si appoggia appena -->
+    <origin xyz="-0.17 0 ${-hip_h + skid_r + 0.005}" rpy="0 0 0"/>
+  </joint>
+
+  <!-- ============================================================= -->
+  <!-- CALCIATORE: l'unico giunto attuato oltre alle ruote            -->
+  <!-- angolo 0 = piattello orizzontale in avanti                     -->
+  <!-- angolo negativo = alzato (riposo)                              -->
+  <!-- ============================================================= -->
+  <link name="${P}boot">
+    <visual>
+      <origin xyz="${boot_x/2 - 0.01} 0 0" rpy="0 0 0"/>
+      <geometry><box size="${boot_x} ${boot_y} ${boot_z}"/></geometry>
+      <material name="${P}trim"/>
+    </visual>
+    <collision>
+      <origin xyz="${boot_x/2 - 0.01} 0 0" rpy="0 0 0"/>
+      <geometry><box size="${boot_x} ${boot_y} ${boot_z}"/></geometry>
+    </collision>
+    <xacro:box_inertia m="${boot_m}" x="${boot_x}" y="${boot_y}" z="${boot_z}">
+      <origin xyz="${boot_x/2 - 0.01} 0 0" rpy="0 0 0"/>
+    </xacro:box_inertia>
+  </link>
+  <joint name="${P}boot_joint" type="revolute">
+    <parent link="${P}base_link"/>
+    <child  link="${P}boot"/>
+    <origin xyz="${hip_x/2 - 0.01} 0 ${-hip_h + 0.105}" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-1.0" upper="0.45" effort="30.0" velocity="20.0"/>
+    <dynamics damping="0.05" friction="0.02"/>
+  </joint>
+
+  <!-- ============================================================= -->
+  <!-- LIDAR 2D OPZIONALE                                             -->
+  <!-- Spento per difetto: e' l'unico sensore che usa il motore di     -->
+  <!-- rendering, quindi su un portatile senza GPU costa davvero.      -->
+  <!-- ============================================================= -->
+  <xacro:if value="$(arg use_lidar)">
+    <link name="${P}lidar">
+      <visual>
+        <geometry><cylinder radius="0.025" length="0.02"/></geometry>
+        <material name="${P}dark"/>
+      </visual>
+      <inertial>
+        <mass value="0.05"/>
+        <inertia ixx="1e-5" ixy="0" ixz="0" iyy="1e-5" iyz="0" izz="1e-5"/>
+      </inertial>
+    </link>
+    <joint name="${P}lidar_joint" type="fixed">
+      <parent link="${P}head"/>
+      <child  link="${P}lidar"/>
+      <origin xyz="0 0 ${head_z/2 + 0.015}" rpy="0 0 0"/>
+    </joint>
+  </xacro:if>
+
+  <!-- ============================================================= -->
+  <!-- ATTRITI                                                        -->
+  <!-- ============================================================= -->
+  <gazebo reference="${P}wheel_l">
+    <mu1>1.1</mu1>
+    <mu2>1.1</mu2>
+  </gazebo>
+  <gazebo reference="${P}wheel_r">
+    <mu1>1.1</mu1>
+    <mu2>1.1</mu2>
+  </gazebo>
+  <gazebo reference="${P}skid">
+    <!-- il pattino deve strisciare, non frenare -->
+    <mu1>0.04</mu1>
+    <mu2>0.04</mu2>
+  </gazebo>
+  <gazebo reference="${P}boot">
+    <mu1>0.6</mu1>
+    <mu2>0.6</mu2>
+  </gazebo>
+
+  <!-- ============================================================= -->
+  <!-- SISTEMI GAZEBO (Harmonic: gz-sim-*-system / gz::sim::systems)   -->
+  <!-- ============================================================= -->
+  <gazebo>
+
+    <!-- Trazione differenziale: pubblica anche l'odometria.
+         NESSUN RENDERING: costo trascurabile su qualunque CPU. -->
+    <plugin filename="gz-sim-diff-drive-system"
+            name="gz::sim::systems::DiffDrive">
+      <left_joint>${P}wheel_l_joint</left_joint>
+      <right_joint>${P}wheel_r_joint</right_joint>
+      <wheel_separation>${2*wheel_y}</wheel_separation>
+      <wheel_radius>${wheel_r}</wheel_radius>
+      <!-- Limiti scelti per non far ribaltare il robot: vedi il commento
+           su hip_com_x. 1.0 m/s^2 contro una soglia di circa 1.6. -->
+      <max_linear_acceleration>1.0</max_linear_acceleration>
+      <min_linear_acceleration>-1.0</min_linear_acceleration>
+      <max_angular_acceleration>3.5</max_angular_acceleration>
+      <min_angular_acceleration>-3.5</min_angular_acceleration>
+      <max_linear_velocity>1.0</max_linear_velocity>
+      <min_linear_velocity>-1.0</min_linear_velocity>
+      <max_angular_velocity>3.5</max_angular_velocity>
+      <min_angular_velocity>-3.5</min_angular_velocity>
+      <topic>/${NS}/cmd_vel</topic>
+      <odom_topic>/${NS}/odom</odom_topic>
+      <tf_topic>/${NS}/tf</tf_topic>
+      <frame_id>${P}odom</frame_id>
+      <child_frame_id>${P}base_link</child_frame_id>
+      <odom_publish_frequency>20</odom_publish_frequency>
+    </plugin>
+
+    <!-- Stato dei giunti: posizione e velocita' di ruote e calciatore -->
+    <plugin filename="gz-sim-joint-state-publisher-system"
+            name="gz::sim::systems::JointStatePublisher">
+      <topic>/${NS}/joint_states</topic>
+      <joint_name>${P}wheel_l_joint</joint_name>
+      <joint_name>${P}wheel_r_joint</joint_name>
+      <joint_name>${P}boot_joint</joint_name>
+      <joint_name>${P}neck_pan_joint</joint_name>
+      <joint_name>${P}neck_tilt_joint</joint_name>
+    </plugin>
+
+    <!-- Posizione vera del robot nel mondo, letta dal motore fisico.
+         Serve al nodo della testa per puntare la palla, e a lezione fa
+         da confronto con /odom: l'odometria parte da zero e accumula
+         errore, questa e' la verita' del simulatore. Costo nullo. -->
+    <plugin filename="gz-sim-pose-publisher-system"
+            name="gz::sim::systems::PosePublisher">
+      <publish_link_pose>false</publish_link_pose>
+      <publish_collision_pose>false</publish_collision_pose>
+      <publish_visual_pose>false</publish_visual_pose>
+      <publish_nested_model_pose>false</publish_nested_model_pose>
+      <publish_model_pose>true</publish_model_pose>
+      <use_pose_vector_msg>false</use_pose_vector_msg>
+      <update_frequency>20</update_frequency>
+    </plugin>
+
+    <!-- Controllore di posizione del calciatore.
+         L'angolo bersaglio arriva sul topic /NS/boot_cmd -->
+    <plugin filename="gz-sim-joint-position-controller-system"
+            name="gz::sim::systems::JointPositionController">
+      <joint_name>${P}boot_joint</joint_name>
+      <topic>/${NS}/boot_cmd</topic>
+      <p_gain>12.0</p_gain>
+      <i_gain>0.0</i_gain>
+      <d_gain>0.35</d_gain>
+      <cmd_max>30.0</cmd_max>
+      <cmd_min>-30.0</cmd_min>
+      <initial_position>-0.5</initial_position>
+    </plugin>
+
+    <!-- Collo: un controllore per giunto, perche' il sistema
+         JointPositionController di Gazebo gestisce un solo giunto
+         alla volta. Guadagni bassi: la testa e' leggera. -->
+    <plugin filename="gz-sim-joint-position-controller-system"
+            name="gz::sim::systems::JointPositionController">
+      <joint_name>${P}neck_pan_joint</joint_name>
+      <topic>/${NS}/neck_pan_cmd</topic>
+      <p_gain>4.0</p_gain>
+      <i_gain>0.0</i_gain>
+      <d_gain>0.18</d_gain>
+      <cmd_max>6.0</cmd_max>
+      <cmd_min>-6.0</cmd_min>
+      <initial_position>0.0</initial_position>
+    </plugin>
+
+    <plugin filename="gz-sim-joint-position-controller-system"
+            name="gz::sim::systems::JointPositionController">
+      <joint_name>${P}neck_tilt_joint</joint_name>
+      <topic>/${NS}/neck_tilt_cmd</topic>
+      <p_gain>4.0</p_gain>
+      <i_gain>0.0</i_gain>
+      <d_gain>0.18</d_gain>
+      <cmd_max>6.0</cmd_max>
+      <cmd_min>-6.0</cmd_min>
+      <initial_position>0.15</initial_position>
+    </plugin>
+
+  </gazebo>
+
+  <!-- ============================================================= -->
+  <!-- TELECAMERA NEGLI OCCHI                                         -->
+  <!-- Dichiarata su ${P}head e non su camera_link: quest'ultimo e'   -->
+  <!-- figlio con giunto fisso, quindi nel modello SDF verrebbe fuso  -->
+  <!-- e il sensore andrebbe perso. La <pose> qui replica lo stesso   -->
+  <!-- scostamento del giunto camera_joint.                           -->
+  <!--                                                                -->
+  <!-- Risoluzione e frequenza arrivano dagli argomenti: sono i due    -->
+  <!-- numeri che decidono se la simulazione gira o affoga.            -->
+  <!-- ============================================================= -->
+  <xacro:if value="$(arg use_camera)">
+    <gazebo reference="${P}head">
+      <sensor name="${P}eye_cam" type="camera">
+        <pose>${cam_fwd} 0 ${cam_up} 0 0 0</pose>
+        <always_on>1</always_on>
+        <update_rate>$(arg cam_fps)</update_rate>
+        <visualize>false</visualize>
+        <topic>/${NS}/camera</topic>
+        <camera>
+          <horizontal_fov>1.30</horizontal_fov>
+          <image>
+            <width>$(arg cam_w)</width>
+            <height>$(arg cam_h)</height>
+            <format>R8G8B8</format>
+          </image>
+          <clip>
+            <near>0.05</near>
+            <far>25.0</far>
+          </clip>
+          <!-- nessun rumore e nessuna distorsione: sarebbero realistici
+               ma qui costerebbero solo CPU -->
+        </camera>
+      </sensor>
+    </gazebo>
+  </xacro:if>
+
+  <!-- IMU sul bacino.
+       Sta su base_link di proposito: nella conversione URDF -> SDF i link
+       uniti da giunti fissi vengono fusi nel padre, e un sensore montato
+       su un link fuso si perde. base_link e' la radice, non si fonde mai. -->
+  <gazebo reference="${P}base_link">
+    <sensor name="${P}imu" type="imu">
+      <always_on>1</always_on>
+      <update_rate>50</update_rate>
+      <visualize>false</visualize>
+      <topic>/${NS}/imu</topic>
+    </sensor>
+  </gazebo>
+
+  <xacro:if value="$(arg use_lidar)">
+    <gazebo reference="${P}lidar">
+      <sensor name="${P}scan" type="gpu_lidar">
+        <always_on>1</always_on>
+        <update_rate>5</update_rate>
+        <visualize>false</visualize>
+        <topic>/${NS}/scan</topic>
+        <lidar>
+          <scan>
+            <horizontal>
+              <!-- 72 raggi e 5 Hz: il minimo per vedere qualcosa
+                   senza affossare il rendering software -->
+              <samples>72</samples>
+              <resolution>1</resolution>
+              <min_angle>-3.14159</min_angle>
+              <max_angle>3.14159</max_angle>
+            </horizontal>
+          </scan>
+          <range>
+            <min>0.12</min>
+            <max>8.0</max>
+            <resolution>0.02</resolution>
+          </range>
+        </lidar>
+      </sensor>
+    </gazebo>
+  </xacro:if>
+
+</robot>
