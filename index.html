@@ -95,7 +95,7 @@ header.hero::after{
     radial-gradient(circle at 50% 50%, transparent 86px, rgba(255,255,255,.2) 86px 88px, transparent 88px);
   pointer-events:none;
 }
-.hero-in{position:relative;z-index:1;padding:78px 0 56px}
+.hero-in{position:relative;z-index:1;padding-top:78px;padding-bottom:56px}
 .kicker{
   font-family:var(--mono);
   font-size:11px;
@@ -137,12 +137,16 @@ section:first-of-type{border-top:0}
 
 .sec-no{
   font-family:var(--mono);
-  font-size:11px;
-  letter-spacing:.2em;
+  font-size:12.5px;
+  font-weight:700;
+  letter-spacing:.14em;
   text-transform:uppercase;
-  color:var(--ink-3);
-  display:block;
-  margin-bottom:10px;
+  color:#fff;
+  background:var(--pitch-lite);
+  display:inline-block;
+  padding:5px 11px;
+  border-radius:3px;
+  margin-bottom:14px;
 }
 
 /* ===================== TABELLE ========================================= */
@@ -150,11 +154,11 @@ table{width:100%;border-collapse:collapse;margin:0 0 26px;font-size:17px}
 th{
   text-align:left;
   font-family:var(--mono);
-  font-size:10px;
+  font-size:11px;
   letter-spacing:.16em;
   text-transform:uppercase;
-  color:var(--ink-3);
-  font-weight:400;
+  color:var(--ink-2);
+  font-weight:500;
   padding:0 16px 10px 0;
   border-bottom:2px solid var(--ink);
 }
@@ -170,7 +174,7 @@ tbody tr:last-child td{border-bottom:0}
 }
 .cmd-where{
   font-family:var(--mono);font-size:10px;letter-spacing:.16em;
-  text-transform:uppercase;color:#7E9487;
+  text-transform:uppercase;color:#A9BDB0;
 }
 .copy{
   font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;
@@ -256,7 +260,7 @@ footer{
 @media (max-width:640px){
   body{font-size:16.5px}
   .wrap{padding:0 18px}
-  .hero-in{padding:52px 0 40px}
+  .hero-in{padding-top:52px;padding-bottom:40px}
   header.hero::after{background:none}
   h2{font-size:25px}
   table,thead,tbody,tr,td,th{display:block}
@@ -265,6 +269,17 @@ footer{
   td:first-child{width:auto;margin-bottom:3px}
   tr{border-bottom:1px solid var(--rule);padding:14px 0;display:block}
   tbody tr:last-child{border-bottom:0}
+  h3{font-size:19px;margin-top:28px}
+  .lead{font-size:17px}
+  code{white-space:normal;overflow-wrap:anywhere}
+  .cmd pre{font-size:12.5px;padding:12px}
+  .cmd-head{padding:7px 10px}
+  .tree{padding:14px}
+  .tree pre{font-size:11.5px}
+  .choice button{font-size:14px;padding:8px 12px}
+  .osbar-in{gap:6px 12px}
+  .osbar .choice button{padding:5px 10px}
+  .sec-no{font-size:11.5px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto}}
 </style>
@@ -644,6 +659,92 @@ colcon build</pre>
 
 <!-- ================================================================== -->
 <section>
+  <span class="sec-no">Esercizio 2 · lezione del 9 dicembre</span>
+  <h2>Il piede e l'esultanza</h2>
+  <p class="lead">Due parti: un service che muove il piede del robot e un'action che lo fa esultare dopo un gol. L'esultanza la inventate voi.</p>
+
+  <h3>Parte 1 · Il service del piede</h3>
+  <p>Il robot ha un piede incernierato sul davanti del bacino, che si alza e si abbassa ruotando. Scrivete:</p>
+  <ul>
+    <li>un nodo <b>server</b> che offra un service per <b>caricare</b> il piede, cioè alzarlo, e uno per <b>tirare</b>, cioè abbassarlo di scatto e poi rimetterlo a riposo;</li>
+    <li>un nodo <b>client</b> che chiami i service da tastiera, per esempio: prima pressione della barra spaziatrice carica, seconda tira.</li>
+  </ul>
+  <p>Se arriva una richiesta che non ha senso, per esempio tirare senza aver caricato, il server deve rispondere che non è riuscito e spiegare perché.</p>
+
+  <h3>Parte 2 · L'action dell'esultanza</h3>
+  <p>Scrivete un'action che faccia esultare il robot. Come esulta lo decidete voi: giri su sé stesso, movimenti della testa, il piede che saluta, combinati come preferite. Requisiti:</p>
+  <ul>
+    <li>il tipo dell'action lo definite voi, in un vostro file <code>.action</code>;</li>
+    <li>il <b>goal</b> ha almeno un parametro che personalizza l'esultanza, per esempio quante volte o quanto veloce;</li>
+    <li>durante l'esecuzione il server manda un <b>feedback</b>;</li>
+    <li>alla fine restituisce un <b>result</b>;</li>
+    <li>si può <b>annullare</b> a metà, e in quel caso il robot si ferma.</li>
+  </ul>
+
+  <h3>Dati del robot</h3>
+  <p>I topic li trovate come nell'esercizio 1. Questi sono i valori che accettano:</p>
+  <table>
+    <tbody>
+      <tr><td>Piede</td><td>angolo in radianti: <code>-1.0</code> tutto alzato, <code>-0.5</code> riposo, <code>0.45</code> tutto abbassato</td></tr>
+      <tr><td>Testa, destra e sinistra</td><td>da <code>-1.60</code> a <code>1.60</code> radianti; positivo verso sinistra</td></tr>
+      <tr><td>Testa, su e giù</td><td>da <code>-0.55</code> a <code>0.70</code> radianti; positivo verso il basso</td></tr>
+      <tr><td>Velocità massime</td><td><code>1.0</code> m/s in avanti e indietro, <code>3.5</code> rad/s in rotazione</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Ripasso: un pacchetto per le interfacce</h3>
+  <p>I file <code>.srv</code> e <code>.action</code> non si possono compilare in un pacchetto Python: vanno in un pacchetto a parte, di tipo <code>ament_cmake</code>, che il vostro pacchetto Python usa come dipendenza.</p>
+  <p><b>1. Creare il pacchetto</b>, nella cartella <code>src</code> del workspace:</p>
+  <div class="cmd">
+    <div class="cmd-head"><span class="cmd-where">Terminale nel container</span><button class="copy" type="button">Copia</button></div>
+    <pre>cd ~/exchange/ros2_ws/src
+ros2 pkg create --build-type ament_cmake --license Apache-2.0 futbot_interfaces
+mkdir -p futbot_interfaces/action futbot_interfaces/srv</pre>
+  </div>
+  <p><b>2. Mettere i file</b> <code>.action</code> nella cartella <code>action</code> e i <code>.srv</code> nella cartella <code>srv</code>. Nei commenti di questi file niente barre rovesciate (<code>\</code>): la build si fermerebbe con <code>UnicodeDecodeError</code>.</p>
+  <p><b>3. In <code>CMakeLists.txt</code></b>, prima della riga <code>ament_package()</code>, una riga per ogni file:</p>
+  <div class="cmd">
+    <div class="cmd-head"><span class="cmd-where">futbot_interfaces/CMakeLists.txt</span><button class="copy" type="button">Copia</button></div>
+    <pre>find_package(rosidl_default_generators REQUIRED)
+rosidl_generate_interfaces(${PROJECT_NAME}
+  "action/NomeAction.action"
+  "srv/NomeService.srv"
+)</pre>
+  </div>
+  <p><b>4. In <code>package.xml</code></b>, prima di <code>&lt;export&gt;</code>:</p>
+  <div class="cmd">
+    <div class="cmd-head"><span class="cmd-where">futbot_interfaces/package.xml</span><button class="copy" type="button">Copia</button></div>
+    <pre>&lt;buildtool_depend&gt;rosidl_default_generators&lt;/buildtool_depend&gt;
+&lt;depend&gt;action_msgs&lt;/depend&gt;
+&lt;exec_depend&gt;rosidl_default_runtime&lt;/exec_depend&gt;
+&lt;member_of_group&gt;rosidl_interface_packages&lt;/member_of_group&gt;</pre>
+  </div>
+  <p><b>5. Compilare e controllare</b> che l'interfaccia esista:</p>
+  <div class="cmd">
+    <div class="cmd-head"><span class="cmd-where">Terminale nel container</span><button class="copy" type="button">Copia</button></div>
+    <pre>cd ~/exchange/ros2_ws
+colcon build
+source install/setup.bash
+ros2 interface show futbot_interfaces/action/NomeAction</pre>
+  </div>
+  <p><b>6. Nel <code>package.xml</code> del vostro pacchetto Python</b> aggiungete <code>&lt;depend&gt;futbot_interfaces&lt;/depend&gt;</code>. Nel codice l'action si importa con <code>from futbot_interfaces.action import NomeAction</code>.</p>
+
+  <h3>Modelli da cui partire</h3>
+  <p>Cliccate sul nome per scaricare il file. Li trovate anche nella cartella <code>template</code> del progetto e, dentro il container, in <code>~/template</code>. In testa a ogni file c'è scritto come aggiungerlo al pacchetto.</p>
+  <table>
+    <tbody>
+      <tr><td><a href="data:text/x-python;base64,IyEvdXNyL2Jpbi9lbnYgcHl0aG9uMwoiIiIKTW9kZWxsbyBkaSBub2RvIFNFUlZJQ0UgU0VSVkVSIGluIFB5dGhvbiAoUk9TIDIgSHVtYmxlKQo9PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PQpPZmZyZSB1biBzZXJ2aWNlOiBxdWFuZG8gYXJyaXZhIHVuYSByaWNoaWVzdGEsIGxhIGZ1bnppb25lCnNlbGYucmlzcG9uZGkgbGEgcmljZXZlLCBmYSBpbCBsYXZvcm8gZSByaWVtcGllIGxhIHJpc3Bvc3RhLgoKUXVpIGlsIHRpcG8gZScgc3RkX3NydnMvc3J2L1NldEJvb2wsIGdpYScgcHJvbnRvIGluIFJPUyAyOgogICAgcmljaGllc3RhOiAgYm9vbCBkYXRhICAgICAgICAgKHZlcm8gbyBmYWxzbykKICAgIHJpc3Bvc3RhOiAgIGJvb2wgc3VjY2VzcyAgICAgIChlJyBhbmRhdGEgYmVuZT8pCiAgICAgICAgICAgICAgICBzdHJpbmcgbWVzc2FnZSAgICAoc3BpZWdhemlvbmUpClBlciB2ZWRlcmxvOiAgcm9zMiBpbnRlcmZhY2Ugc2hvdyBzdGRfc3J2cy9zcnYvU2V0Qm9vbAoKUGVyIHVzYXJsbyBpbiB1biBwYWNjaGV0dG8gUHl0aG9uIChhbWVudF9weXRob24pOgogIDEuIGNvcGlhIGlsIGZpbGUgaW4gfi9leGNoYW5nZS9yb3MyX3dzL3NyYy9OT01FX1BBQ0NIRVRUTy9OT01FX1BBQ0NIRVRUTy8KICAyLiBpbiBzZXR1cC5weSwgaW4gJ2NvbnNvbGVfc2NyaXB0cycsIGFnZ2l1bmdpCiAgICAgICAgICdzZXJ2aWNlX3NlcnZlciA9IE5PTUVfUEFDQ0hFVFRPLnNlcnZpY2Vfc2VydmVyX3RlbXBsYXRlOm1haW4nLAogIDMuIGluIHBhY2thZ2UueG1sIGFnZ2l1bmdpICA8ZGVwZW5kPnJjbHB5PC9kZXBlbmQ+ICBlICA8ZGVwZW5kPnN0ZF9zcnZzPC9kZXBlbmQ+CiAgNC4gY2Qgfi9leGNoYW5nZS9yb3MyX3dzICYmIGNvbGNvbiBidWlsZCAmJiBzb3VyY2UgaW5zdGFsbC9zZXR1cC5iYXNoCiAgNS4gcm9zMiBydW4gTk9NRV9QQUNDSEVUVE8gc2VydmljZV9zZXJ2ZXIKUHJvdmEgc2VuemEgY2xpZW50OgogICAgIHJvczIgc2VydmljZSBjYWxsIC9pbnRlcnJ1dHRvcmUgc3RkX3NydnMvc3J2L1NldEJvb2wgIntkYXRhOiB0cnVlfSIKPT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0KIiIiCgppbXBvcnQgcmNscHkKZnJvbSByY2xweS5ub2RlIGltcG9ydCBOb2RlCgpmcm9tIHN0ZF9zcnZzLnNydiBpbXBvcnQgU2V0Qm9vbAoKCmNsYXNzIE1pb1NlcnZpY2VTZXJ2ZXIoTm9kZSk6CgogICAgZGVmIF9faW5pdF9fKHNlbGYpOgogICAgICAgIHN1cGVyKCkuX19pbml0X18oIm1pb19zZXJ2aWNlX3NlcnZlciIpCiAgICAgICAgIyBpbCBzZXJ2aWNlOiB0aXBvLCBub21lLCBmdW56aW9uZSBkYSBjaGlhbWFyZSBhIG9nbmkgcmljaGllc3RhCiAgICAgICAgc2VsZi5jcmVhdGVfc2VydmljZShTZXRCb29sLCAiaW50ZXJydXR0b3JlIiwgc2VsZi5yaXNwb25kaSkKICAgICAgICBzZWxmLmFjY2VzbyA9IEZhbHNlICAgICAgIyBsbyBzdGF0byBjaGUgaWwgc2VydmljZSBjYW1iaWEKICAgICAgICBzZWxmLmdldF9sb2dnZXIoKS5pbmZvKCJzZXJ2aWNlIC9pbnRlcnJ1dHRvcmUgcHJvbnRvIikKCiAgICBkZWYgcmlzcG9uZGkoc2VsZiwgcmVxdWVzdCwgcmVzcG9uc2UpOgogICAgICAgICMgcmVxdWVzdC5kYXRhIGUnIHF1ZWxsbyBjaGUgaGEgbWFuZGF0byBpbCBjbGllbnQKICAgICAgICBpZiByZXF1ZXN0LmRhdGEgPT0gc2VsZi5hY2Nlc286CiAgICAgICAgICAgIHJlc3BvbnNlLnN1Y2Nlc3MgPSBGYWxzZQogICAgICAgICAgICByZXNwb25zZS5tZXNzYWdlID0gImVyYSBnaWEnIGNvc2knIgogICAgICAgICAgICByZXR1cm4gcmVzcG9uc2UKCiAgICAgICAgc2VsZi5hY2Nlc28gPSByZXF1ZXN0LmRhdGEKICAgICAgICByZXNwb25zZS5zdWNjZXNzID0gVHJ1ZQogICAgICAgIHJlc3BvbnNlLm1lc3NhZ2UgPSAiYWNjZXNvIiBpZiBzZWxmLmFjY2VzbyBlbHNlICJzcGVudG8iCiAgICAgICAgc2VsZi5nZXRfbG9nZ2VyKCkuaW5mbyhmInJpY2hpZXN0YSByaWNldnV0YToge3Jlc3BvbnNlLm1lc3NhZ2V9IikKICAgICAgICAjIGxhIGZ1bnppb25lIGRldmUgZmluaXJlIGluIGZyZXR0YTogY2hpIGNoaWFtYSBzdGEgYXNwZXR0YW5kbwogICAgICAgIHJldHVybiByZXNwb25zZQoKCmRlZiBtYWluKGFyZ3M9Tm9uZSk6CiAgICByY2xweS5pbml0KGFyZ3M9YXJncykKICAgIG5vZG8gPSBNaW9TZXJ2aWNlU2VydmVyKCkKICAgIHRyeToKICAgICAgICByY2xweS5zcGluKG5vZG8pCiAgICBleGNlcHQgS2V5Ym9hcmRJbnRlcnJ1cHQ6CiAgICAgICAgcGFzcwogICAgZmluYWxseToKICAgICAgICBub2RvLmRlc3Ryb3lfbm9kZSgpCiAgICAgICAgaWYgcmNscHkub2soKToKICAgICAgICAgICAgcmNscHkuc2h1dGRvd24oKQoKCmlmIF9fbmFtZV9fID09ICJfX21haW5fXyI6CiAgICBtYWluKCkK" download="service_server_template.py"><code>service_server_template.py</code></a></td><td>un nodo che offre un service: riceve una richiesta e risponde</td></tr>
+      <tr><td><a href="data:text/x-python;base64,IyEvdXNyL2Jpbi9lbnYgcHl0aG9uMwoiIiIKTW9kZWxsbyBkaSBub2RvIFNFUlZJQ0UgQ0xJRU5UIGluIFB5dGhvbiAoUk9TIDIgSHVtYmxlKQo9PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PQpNYW5kYSB1bmEgcmljaGllc3RhIGEgdW4gc2VydmljZSBlIGFzcGV0dGEgbGEgcmlzcG9zdGEuClZhIGluc2llbWUgYSBzZXJ2aWNlX3NlcnZlcl90ZW1wbGF0ZS5weS4KClBlciB1c2FybG8gaW4gdW4gcGFjY2hldHRvIFB5dGhvbiAoYW1lbnRfcHl0aG9uKToKICAxLiBjb3BpYSBpbCBmaWxlIGluIH4vZXhjaGFuZ2Uvcm9zMl93cy9zcmMvTk9NRV9QQUNDSEVUVE8vTk9NRV9QQUNDSEVUVE8vCiAgMi4gaW4gc2V0dXAucHksIGluICdjb25zb2xlX3NjcmlwdHMnLCBhZ2dpdW5naQogICAgICAgICAnc2VydmljZV9jbGllbnQgPSBOT01FX1BBQ0NIRVRUTy5zZXJ2aWNlX2NsaWVudF90ZW1wbGF0ZTptYWluJywKICAzLiBpbiBwYWNrYWdlLnhtbCBhZ2dpdW5naSAgPGRlcGVuZD5yY2xweTwvZGVwZW5kPiAgZSAgPGRlcGVuZD5zdGRfc3J2czwvZGVwZW5kPgogIDQuIGNkIH4vZXhjaGFuZ2Uvcm9zMl93cyAmJiBjb2xjb24gYnVpbGQgJiYgc291cmNlIGluc3RhbGwvc2V0dXAuYmFzaAogIDUuIGNvbiBpbCBzZXJ2ZXIgYWNjZXNvOgogICAgICAgICByb3MyIHJ1biBOT01FX1BBQ0NIRVRUTyBzZXJ2aWNlX2NsaWVudCB0cnVlCiAgICAgICAgIHJvczIgcnVuIE5PTUVfUEFDQ0hFVFRPIHNlcnZpY2VfY2xpZW50IGZhbHNlCj09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09CiIiIgoKaW1wb3J0IHN5cwoKaW1wb3J0IHJjbHB5CmZyb20gcmNscHkubm9kZSBpbXBvcnQgTm9kZQpmcm9tIHJjbHB5LnV0aWxpdGllcyBpbXBvcnQgcmVtb3ZlX3Jvc19hcmdzCgpmcm9tIHN0ZF9zcnZzLnNydiBpbXBvcnQgU2V0Qm9vbAoKCmNsYXNzIE1pb1NlcnZpY2VDbGllbnQoTm9kZSk6CgogICAgZGVmIF9faW5pdF9fKHNlbGYpOgogICAgICAgIHN1cGVyKCkuX19pbml0X18oIm1pb19zZXJ2aWNlX2NsaWVudCIpCiAgICAgICAgc2VsZi5jbGllbnQgPSBzZWxmLmNyZWF0ZV9jbGllbnQoU2V0Qm9vbCwgImludGVycnV0dG9yZSIpCgogICAgZGVmIGNoaWFtYShzZWxmLCB2YWxvcmUpOgogICAgICAgICMgcHJpbWEgZGkgY2hpYW1hcmUsIGlsIHNlcnZlciBkZXZlIGVzaXN0ZXJlCiAgICAgICAgd2hpbGUgbm90IHNlbGYuY2xpZW50LndhaXRfZm9yX3NlcnZpY2UodGltZW91dF9zZWM9MS4wKToKICAgICAgICAgICAgc2VsZi5nZXRfbG9nZ2VyKCkuaW5mbygiYXNwZXR0byBpbCBzZXJ2aWNlIC9pbnRlcnJ1dHRvcmUuLi4iKQoKICAgICAgICByaWNoaWVzdGEgPSBTZXRCb29sLlJlcXVlc3QoKQogICAgICAgIHJpY2hpZXN0YS5kYXRhID0gdmFsb3JlCgogICAgICAgICMgbGEgcmljaGllc3RhIHBhcnRlIHN1Yml0bzsgaWwgcmlzdWx0YXRvIGFycml2YSBwaXUnIHRhcmRpLAogICAgICAgICMgZGVudHJvIHVuICJmdXR1cm8iIGNoZSBzaSByaWVtcGllIHF1YW5kbyBpbCBzZXJ2ZXIgcmlzcG9uZGUKICAgICAgICBmdXR1cm8gPSBzZWxmLmNsaWVudC5jYWxsX2FzeW5jKHJpY2hpZXN0YSkKICAgICAgICByY2xweS5zcGluX3VudGlsX2Z1dHVyZV9jb21wbGV0ZShzZWxmLCBmdXR1cm8sIHRpbWVvdXRfc2VjPTUuMCkKCiAgICAgICAgaWYgbm90IGZ1dHVyby5kb25lKCk6CiAgICAgICAgICAgIHNlbGYuZ2V0X2xvZ2dlcigpLmVycm9yKCJuZXNzdW5hIHJpc3Bvc3RhIGVudHJvIDUgc2Vjb25kaSIpCiAgICAgICAgICAgIHJldHVybiBOb25lCiAgICAgICAgcmV0dXJuIGZ1dHVyby5yZXN1bHQoKQoKCmRlZiBtYWluKGFyZ3M9Tm9uZSk6CiAgICByY2xweS5pbml0KGFyZ3M9YXJncykKICAgICMgZ2xpIGFyZ29tZW50aSBkb3BvIGlsIG5vbWUgZGVsIHByb2dyYW1tYSwgc2VuemEgcXVlbGxpIGRpIFJPUwogICAgYXJnb21lbnRpID0gcmVtb3ZlX3Jvc19hcmdzKHN5cy5hcmd2KVsxOl0KICAgIHZhbG9yZSA9IChhcmdvbWVudGlbMF0ubG93ZXIoKSBpbiAoInRydWUiLCAiMSIsICJzaSIsICJvbiIpKSBpZiBhcmdvbWVudGkgZWxzZSBUcnVlCgogICAgbm9kbyA9IE1pb1NlcnZpY2VDbGllbnQoKQogICAgcmlzcG9zdGEgPSBub2RvLmNoaWFtYSh2YWxvcmUpCiAgICBpZiByaXNwb3N0YSBpcyBub3QgTm9uZToKICAgICAgICBwcmludChmInN1Y2Nlc3M6IHtyaXNwb3N0YS5zdWNjZXNzfSAgIG1lc3NhZ2U6IHtyaXNwb3N0YS5tZXNzYWdlfSIpCiAgICBub2RvLmRlc3Ryb3lfbm9kZSgpCiAgICByY2xweS5zaHV0ZG93bigpCgoKaWYgX19uYW1lX18gPT0gIl9fbWFpbl9fIjoKICAgIG1haW4oKQo=" download="service_client_template.py"><code>service_client_template.py</code></a></td><td>un nodo che chiama il service e stampa la risposta</td></tr>
+      <tr><td><a href="data:text/x-python;base64,IyEvdXNyL2Jpbi9lbnYgcHl0aG9uMwoiIiIKTW9kZWxsbyBkaSBub2RvIEFDVElPTiBTRVJWRVIgaW4gUHl0aG9uIChST1MgMiBIdW1ibGUpCj09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09CkVzZWd1ZSB1biBjb21waXRvIGx1bmdvOiByaWNldmUgdW4gZ29hbCwgbWFuZGEgZmVlZGJhY2sgbWVudHJlCmxhdm9yYSwgYWxsYSBmaW5lIHJlc3RpdHVpc2NlIHVuIHJlc3VsdC4gU2kgcHVvJyBhbm51bGxhcmUgYSBtZXRhJy4KClVzYSBsJ2FjdGlvbiBkaSBlc2VtcGlvIENvbnRhIChjb250YSBkYSAxIGEgZmlub19hLCB1biBudW1lcm8gb2duaQptZXp6byBzZWNvbmRvKS4gUHJpbWEgZGkgdHV0dG8gdmEgY3JlYXRhLCBuZWwgcGFjY2hldHRvIGRpCmludGVyZmFjY2UsIGlsIGZpbGUgYWN0aW9uL0NvbnRhLmFjdGlvbjoKCiAgICBpbnQzMiBmaW5vX2EKICAgIC0tLQogICAgaW50MzIgY29udGF0bwogICAgLS0tCiAgICBpbnQzMiBhdHR1YWxlCgpQZXIgdXNhcmxvIGluIHVuIHBhY2NoZXR0byBQeXRob24gKGFtZW50X3B5dGhvbik6CiAgMS4gY29waWEgaWwgZmlsZSBpbiB+L2V4Y2hhbmdlL3JvczJfd3Mvc3JjL05PTUVfUEFDQ0hFVFRPL05PTUVfUEFDQ0hFVFRPLwogIDIuIGluIHNldHVwLnB5LCBpbiAnY29uc29sZV9zY3JpcHRzJywgYWdnaXVuZ2kKICAgICAgICAgJ2FjdGlvbl9zZXJ2ZXIgPSBOT01FX1BBQ0NIRVRUTy5hY3Rpb25fc2VydmVyX3RlbXBsYXRlOm1haW4nLAogIDMuIGluIHBhY2thZ2UueG1sIGFnZ2l1bmdpICA8ZGVwZW5kPnJjbHB5PC9kZXBlbmQ+ICBlICA8ZGVwZW5kPmZ1dGJvdF9pbnRlcmZhY2VzPC9kZXBlbmQ+CiAgNC4gY2Qgfi9leGNoYW5nZS9yb3MyX3dzICYmIGNvbGNvbiBidWlsZCAmJiBzb3VyY2UgaW5zdGFsbC9zZXR1cC5iYXNoCiAgNS4gcm9zMiBydW4gTk9NRV9QQUNDSEVUVE8gYWN0aW9uX3NlcnZlcgpQcm92YSBzZW56YSBjbGllbnQsIGNvbiBpbCBmZWVkYmFjayBhIHNjaGVybW86CiAgICAgcm9zMiBhY3Rpb24gc2VuZF9nb2FsIC0tZmVlZGJhY2sgL2NvbnRhIGZ1dGJvdF9pbnRlcmZhY2VzL2FjdGlvbi9Db250YSAie2Zpbm9fYTogNX0iCj09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09CiIiIgoKaW1wb3J0IHRpbWUKCmltcG9ydCByY2xweQpmcm9tIHJjbHB5LmFjdGlvbiBpbXBvcnQgQWN0aW9uU2VydmVyLCBDYW5jZWxSZXNwb25zZSwgR29hbFJlc3BvbnNlCmZyb20gcmNscHkuY2FsbGJhY2tfZ3JvdXBzIGltcG9ydCBSZWVudHJhbnRDYWxsYmFja0dyb3VwCmZyb20gcmNscHkuZXhlY3V0b3JzIGltcG9ydCBNdWx0aVRocmVhZGVkRXhlY3V0b3IKZnJvbSByY2xweS5ub2RlIGltcG9ydCBOb2RlCgojIGwnYWN0aW9uIGdlbmVyYXRhIGRhbCBwYWNjaGV0dG8gZGkgaW50ZXJmYWNjZQpmcm9tIGZ1dGJvdF9pbnRlcmZhY2VzLmFjdGlvbiBpbXBvcnQgQ29udGEKCgpjbGFzcyBNaW9BY3Rpb25TZXJ2ZXIoTm9kZSk6CgogICAgZGVmIF9faW5pdF9fKHNlbGYpOgogICAgICAgIHN1cGVyKCkuX19pbml0X18oIm1pb19hY3Rpb25fc2VydmVyIikKICAgICAgICBzZWxmLnNlcnZlciA9IEFjdGlvblNlcnZlcigKICAgICAgICAgICAgc2VsZiwgQ29udGEsICJjb250YSIsCiAgICAgICAgICAgIGV4ZWN1dGVfY2FsbGJhY2s9c2VsZi5lc2VndWksICAgICAgICAgICMgaWwgbGF2b3JvIHZlcm8KICAgICAgICAgICAgZ29hbF9jYWxsYmFjaz1zZWxmLm51b3ZvX2dvYWwsICAgICAgICAgIyBhY2NldHRvIGlsIGdvYWw/CiAgICAgICAgICAgIGNhbmNlbF9jYWxsYmFjaz1zZWxmLnJpY2hpZXN0YV9hbm51bGxvLCAgIyBhY2NldHRvIGRpIGFubnVsbGFyZT8KICAgICAgICAgICAgY2FsbGJhY2tfZ3JvdXA9UmVlbnRyYW50Q2FsbGJhY2tHcm91cCgpLAogICAgICAgICkKICAgICAgICBzZWxmLmdldF9sb2dnZXIoKS5pbmZvKCJhY3Rpb24gL2NvbnRhIHByb250YSIpCgogICAgZGVmIG51b3ZvX2dvYWwoc2VsZiwgZ29hbF9yZXF1ZXN0KToKICAgICAgICBpZiBnb2FsX3JlcXVlc3QuZmlub19hIDwgMToKICAgICAgICAgICAgc2VsZi5nZXRfbG9nZ2VyKCkuaW5mbygiZ29hbCByaWZpdXRhdG86IHNlcnZlIHVuIG51bWVybyBwb3NpdGl2byIpCiAgICAgICAgICAgIHJldHVybiBHb2FsUmVzcG9uc2UuUkVKRUNUCiAgICAgICAgcmV0dXJuIEdvYWxSZXNwb25zZS5BQ0NFUFQKCiAgICBkZWYgcmljaGllc3RhX2FubnVsbG8oc2VsZiwgZ29hbF9oYW5kbGUpOgogICAgICAgIHNlbGYuZ2V0X2xvZ2dlcigpLmluZm8oInJpY2hpZXN0YSBkaSBhbm51bGxhcmU6IGFjY2V0dGF0YSIpCiAgICAgICAgcmV0dXJuIENhbmNlbFJlc3BvbnNlLkFDQ0VQVAoKICAgIGRlZiBlc2VndWkoc2VsZiwgZ29hbF9oYW5kbGUpOgogICAgICAgIGZpbm9fYSA9IGdvYWxfaGFuZGxlLnJlcXVlc3QuZmlub19hCiAgICAgICAgZmVlZGJhY2sgPSBDb250YS5GZWVkYmFjaygpCiAgICAgICAgcmlzdWx0YXRvID0gQ29udGEuUmVzdWx0KCkKCiAgICAgICAgZm9yIG51bWVybyBpbiByYW5nZSgxLCBmaW5vX2EgKyAxKToKICAgICAgICAgICAgIyBhIG9nbmkgcGFzc28gc2kgY29udHJvbGxhIHNlIHF1YWxjdW5vIGhhIGNoaWVzdG8gZGkgYW5udWxsYXJlCiAgICAgICAgICAgIGlmIGdvYWxfaGFuZGxlLmlzX2NhbmNlbF9yZXF1ZXN0ZWQ6CiAgICAgICAgICAgICAgICBnb2FsX2hhbmRsZS5jYW5jZWxlZCgpCiAgICAgICAgICAgICAgICByaXN1bHRhdG8uY29udGF0byA9IG51bWVybyAtIDEKICAgICAgICAgICAgICAgIHNlbGYuZ2V0X2xvZ2dlcigpLmluZm8oZiJhbm51bGxhdG8gYSB7cmlzdWx0YXRvLmNvbnRhdG99IikKICAgICAgICAgICAgICAgIHJldHVybiByaXN1bHRhdG8KCiAgICAgICAgICAgIGZlZWRiYWNrLmF0dHVhbGUgPSBudW1lcm8KICAgICAgICAgICAgZ29hbF9oYW5kbGUucHVibGlzaF9mZWVkYmFjayhmZWVkYmFjaykKICAgICAgICAgICAgc2VsZi5nZXRfbG9nZ2VyKCkuaW5mbyhmImZlZWRiYWNrOiB7bnVtZXJvfSIpCiAgICAgICAgICAgIHRpbWUuc2xlZXAoMC41KQoKICAgICAgICBnb2FsX2hhbmRsZS5zdWNjZWVkKCkKICAgICAgICByaXN1bHRhdG8uY29udGF0byA9IGZpbm9fYQogICAgICAgIHJldHVybiByaXN1bHRhdG8KCgpkZWYgbWFpbihhcmdzPU5vbmUpOgogICAgcmNscHkuaW5pdChhcmdzPWFyZ3MpCiAgICBub2RvID0gTWlvQWN0aW9uU2VydmVyKCkKICAgICMgQ29uIHVuIHNvbG8gdGhyZWFkLCBtZW50cmUgZXNlZ3VpKCkgbGF2b3JhIChlIGRvcm1lKSBpbCBub2RvIG5vbgogICAgIyByaWNldmVyZWJiZSBsZSByaWNoaWVzdGUgZGkgYW5udWxsYW1lbnRvLiBDb24gcGl1JyB0aHJlYWQgc2knLgogICAgZXNlY3V0b3JlID0gTXVsdGlUaHJlYWRlZEV4ZWN1dG9yKCkKICAgIHRyeToKICAgICAgICByY2xweS5zcGluKG5vZG8sIGV4ZWN1dG9yPWVzZWN1dG9yZSkKICAgIGV4Y2VwdCBLZXlib2FyZEludGVycnVwdDoKICAgICAgICBwYXNzCiAgICBmaW5hbGx5OgogICAgICAgIG5vZG8uZGVzdHJveV9ub2RlKCkKICAgICAgICBpZiByY2xweS5vaygpOgogICAgICAgICAgICByY2xweS5zaHV0ZG93bigpCgoKaWYgX19uYW1lX18gPT0gIl9fbWFpbl9fIjoKICAgIG1haW4oKQo=" download="action_server_template.py"><code>action_server_template.py</code></a></td><td>un nodo che esegue un'action: manda feedback, restituisce un result, si può annullare</td></tr>
+      <tr><td><a href="data:text/x-python;base64,IyEvdXNyL2Jpbi9lbnYgcHl0aG9uMwoiIiIKTW9kZWxsbyBkaSBub2RvIEFDVElPTiBDTElFTlQgaW4gUHl0aG9uIChST1MgMiBIdW1ibGUpCj09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09Ck1hbmRhIHVuIGdvYWwgYSB1biBhY3Rpb24gc2VydmVyLCBzdGFtcGEgaWwgZmVlZGJhY2sgbWVudHJlIGFycml2YQplIGFsbGEgZmluZSBpbCByZXN1bHQuIFZhIGluc2llbWUgYSBhY3Rpb25fc2VydmVyX3RlbXBsYXRlLnB5IGUKYWxsJ2FjdGlvbiBkaSBlc2VtcGlvIENvbnRhICh2ZWRpIGlsIHN1byBmaWxlKS4KClBlciB1c2FybG8gaW4gdW4gcGFjY2hldHRvIFB5dGhvbiAoYW1lbnRfcHl0aG9uKToKICAxLiBjb3BpYSBpbCBmaWxlIGluIH4vZXhjaGFuZ2Uvcm9zMl93cy9zcmMvTk9NRV9QQUNDSEVUVE8vTk9NRV9QQUNDSEVUVE8vCiAgMi4gaW4gc2V0dXAucHksIGluICdjb25zb2xlX3NjcmlwdHMnLCBhZ2dpdW5naQogICAgICAgICAnYWN0aW9uX2NsaWVudCA9IE5PTUVfUEFDQ0hFVFRPLmFjdGlvbl9jbGllbnRfdGVtcGxhdGU6bWFpbicsCiAgMy4gaW4gcGFja2FnZS54bWwgYWdnaXVuZ2kgIDxkZXBlbmQ+cmNscHk8L2RlcGVuZD4gIGUgIDxkZXBlbmQ+ZnV0Ym90X2ludGVyZmFjZXM8L2RlcGVuZD4KICA0LiBjZCB+L2V4Y2hhbmdlL3JvczJfd3MgJiYgY29sY29uIGJ1aWxkICYmIHNvdXJjZSBpbnN0YWxsL3NldHVwLmJhc2gKICA1LiBjb24gaWwgc2VydmVyIGFjY2VzbzoKICAgICAgICAgcm9zMiBydW4gTk9NRV9QQUNDSEVUVE8gYWN0aW9uX2NsaWVudCAxMAogICAgIFBlciBwcm92YXJlIGwnYW5udWxsYW1lbnRvOgogICAgICAgICByb3MyIHJ1biBOT01FX1BBQ0NIRVRUTyBhY3Rpb25fY2xpZW50IDEwIC0tYW5udWxsYS1kb3BvIDIKPT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0KIiIiCgppbXBvcnQgc3lzCgppbXBvcnQgcmNscHkKZnJvbSBhY3Rpb25fbXNncy5tc2cgaW1wb3J0IEdvYWxTdGF0dXMKZnJvbSByY2xweS5hY3Rpb24gaW1wb3J0IEFjdGlvbkNsaWVudApmcm9tIHJjbHB5Lm5vZGUgaW1wb3J0IE5vZGUKZnJvbSByY2xweS51dGlsaXRpZXMgaW1wb3J0IHJlbW92ZV9yb3NfYXJncwoKZnJvbSBmdXRib3RfaW50ZXJmYWNlcy5hY3Rpb24gaW1wb3J0IENvbnRhCgoKU1RBVEkgPSB7R29hbFN0YXR1cy5TVEFUVVNfU1VDQ0VFREVEOiAiY29tcGxldGF0byIsCiAgICAgICAgIEdvYWxTdGF0dXMuU1RBVFVTX0NBTkNFTEVEOiAiYW5udWxsYXRvIiwKICAgICAgICAgR29hbFN0YXR1cy5TVEFUVVNfQUJPUlRFRDogImludGVycm90dG8gZGFsIHNlcnZlciJ9CgoKY2xhc3MgTWlvQWN0aW9uQ2xpZW50KE5vZGUpOgoKICAgIGRlZiBfX2luaXRfXyhzZWxmKToKICAgICAgICBzdXBlcigpLl9faW5pdF9fKCJtaW9fYWN0aW9uX2NsaWVudCIpCiAgICAgICAgc2VsZi5jbGllbnQgPSBBY3Rpb25DbGllbnQoc2VsZiwgQ29udGEsICJjb250YSIpCiAgICAgICAgc2VsZi5nb2FsX2hhbmRsZSA9IE5vbmUKICAgICAgICBzZWxmLmZpbml0byA9IEZhbHNlCgogICAgZGVmIGludmlhKHNlbGYsIGZpbm9fYSwgYW5udWxsYV9kb3BvPU5vbmUpOgogICAgICAgIHNlbGYuZ2V0X2xvZ2dlcigpLmluZm8oImFzcGV0dG8gbCdhY3Rpb24gc2VydmVyLi4uIikKICAgICAgICBzZWxmLmNsaWVudC53YWl0X2Zvcl9zZXJ2ZXIoKQoKICAgICAgICBnb2FsID0gQ29udGEuR29hbCgpCiAgICAgICAgZ29hbC5maW5vX2EgPSBmaW5vX2EKICAgICAgICAjIHNpIG1hbmRhIGlsIGdvYWw7IGZlZWRiYWNrX2NhbGxiYWNrIHZlcnJhJyBjaGlhbWF0YSBhIG9nbmkgZmVlZGJhY2sKICAgICAgICBmdXR1cm8gPSBzZWxmLmNsaWVudC5zZW5kX2dvYWxfYXN5bmMoZ29hbCwgZmVlZGJhY2tfY2FsbGJhY2s9c2VsZi5mZWVkYmFjaykKICAgICAgICBmdXR1cm8uYWRkX2RvbmVfY2FsbGJhY2soc2VsZi5nb2FsX2FjY2V0dGF0bykKCiAgICAgICAgaWYgYW5udWxsYV9kb3BvIGlzIG5vdCBOb25lOgogICAgICAgICAgICBzZWxmLnRpbWVyX2FubnVsbG8gPSBzZWxmLmNyZWF0ZV90aW1lcihhbm51bGxhX2RvcG8sIHNlbGYuYW5udWxsYSkKCiAgICBkZWYgZ29hbF9hY2NldHRhdG8oc2VsZiwgZnV0dXJvKToKICAgICAgICBzZWxmLmdvYWxfaGFuZGxlID0gZnV0dXJvLnJlc3VsdCgpCiAgICAgICAgaWYgbm90IHNlbGYuZ29hbF9oYW5kbGUuYWNjZXB0ZWQ6CiAgICAgICAgICAgIHByaW50KCJnb2FsIHJpZml1dGF0byBkYWwgc2VydmVyIikKICAgICAgICAgICAgc2VsZi5maW5pdG8gPSBUcnVlCiAgICAgICAgICAgIHJldHVybgogICAgICAgIHByaW50KCJnb2FsIGFjY2V0dGF0byIpCiAgICAgICAgIyBpbCByZXN1bHQgYXJyaXZlcmEnIHF1YW5kbyBpbCBzZXJ2ZXIgaGEgZmluaXRvCiAgICAgICAgc2VsZi5nb2FsX2hhbmRsZS5nZXRfcmVzdWx0X2FzeW5jKCkuYWRkX2RvbmVfY2FsbGJhY2soc2VsZi5yaXN1bHRhdG8pCgogICAgZGVmIGZlZWRiYWNrKHNlbGYsIG1zZyk6CiAgICAgICAgcHJpbnQoZiJmZWVkYmFjazoge21zZy5mZWVkYmFjay5hdHR1YWxlfSIpCgogICAgZGVmIGFubnVsbGEoc2VsZik6CiAgICAgICAgc2VsZi50aW1lcl9hbm51bGxvLmNhbmNlbCgpCiAgICAgICAgaWYgc2VsZi5nb2FsX2hhbmRsZSBpcyBub3QgTm9uZSBhbmQgbm90IHNlbGYuZmluaXRvOgogICAgICAgICAgICBwcmludCgiY2hpZWRvIGRpIGFubnVsbGFyZSIpCiAgICAgICAgICAgIHNlbGYuZ29hbF9oYW5kbGUuY2FuY2VsX2dvYWxfYXN5bmMoKQoKICAgIGRlZiByaXN1bHRhdG8oc2VsZiwgZnV0dXJvKToKICAgICAgICByID0gZnV0dXJvLnJlc3VsdCgpCiAgICAgICAgcHJpbnQoZiJyZXN1bHQ6IGNvbnRhdG8gZmlubyBhIHtyLnJlc3VsdC5jb250YXRvfSAoe1NUQVRJLmdldChyLnN0YXR1cywgci5zdGF0dXMpfSkiKQogICAgICAgIHNlbGYuZmluaXRvID0gVHJ1ZQoKCmRlZiBtYWluKGFyZ3M9Tm9uZSk6CiAgICByY2xweS5pbml0KGFyZ3M9YXJncykKICAgIGFyZ29tZW50aSA9IHJlbW92ZV9yb3NfYXJncyhzeXMuYXJndilbMTpdCiAgICBmaW5vX2EgPSBpbnQoYXJnb21lbnRpWzBdKSBpZiBhcmdvbWVudGkgZWxzZSA1CiAgICBhbm51bGxhX2RvcG8gPSBOb25lCiAgICBpZiAiLS1hbm51bGxhLWRvcG8iIGluIGFyZ29tZW50aToKICAgICAgICBhbm51bGxhX2RvcG8gPSBmbG9hdChhcmdvbWVudGlbYXJnb21lbnRpLmluZGV4KCItLWFubnVsbGEtZG9wbyIpICsgMV0pCgogICAgbm9kbyA9IE1pb0FjdGlvbkNsaWVudCgpCiAgICBub2RvLmludmlhKGZpbm9fYSwgYW5udWxsYV9kb3BvKQogICAgIyBzaSBnaXJhIGZpbmNoZScgbm9uIGFycml2YSBpbCByZXN1bHQKICAgIHdoaWxlIHJjbHB5Lm9rKCkgYW5kIG5vdCBub2RvLmZpbml0bzoKICAgICAgICByY2xweS5zcGluX29uY2Uobm9kbywgdGltZW91dF9zZWM9MC4xKQogICAgbm9kby5kZXN0cm95X25vZGUoKQogICAgcmNscHkuc2h1dGRvd24oKQoKCmlmIF9fbmFtZV9fID09ICJfX21haW5fXyI6CiAgICBtYWluKCkK" download="action_client_template.py"><code>action_client_template.py</code></a></td><td>un nodo che manda il goal, stampa feedback e result, e sa chiedere di annullare</td></tr>
+      <tr><td><a href="data:text/plain;base64,IyBFc2VtcGlvIGRpIGFjdGlvbiwgdXNhdG8gZGFpIG1vZGVsbGkgYWN0aW9uX3NlcnZlcl90ZW1wbGF0ZS5weQojIGUgYWN0aW9uX2NsaWVudF90ZW1wbGF0ZS5weS4gVmEgbmVsbGEgY2FydGVsbGEgYWN0aW9uLyBkaSB1bgojIHBhY2NoZXR0byBkaSBpbnRlcmZhY2NlIChhbWVudF9jbWFrZSksIHBlciBlc2VtcGlvIGZ1dGJvdF9pbnRlcmZhY2VzLgojIE5laSBjb21tZW50aSBuaWVudGUgYmFycmUgcm92ZXNjaWF0ZTogbGEgYnVpbGQgc2kgZmVybWVyZWJiZS4KCiMgZ29hbDogZmlubyBhIHF1YW50byBjb250YXJlCmludDMyIGZpbm9fYQotLS0KIyByZXN1bHQ6IGEgY2hlIG51bWVybyBzaSBlJyBhcnJpdmF0aQppbnQzMiBjb250YXRvCi0tLQojIGZlZWRiYWNrOiBpbCBudW1lcm8gYXR0dWFsZSwgbWFuZGF0byBhIG9nbmkgcGFzc28KaW50MzIgYXR0dWFsZQo=" download="Conta.action"><code>Conta.action</code></a></td><td>l'action di esempio usata dai due modelli: va nel pacchetto di interfacce</td></tr>
+    </tbody>
+  </table>
+  <p>I modelli del service usano <code>std_srvs/srv/SetBool</code>, già pronto in ROS 2. Quelli dell'action usano l'action di esempio <code>Conta</code>: prima create il pacchetto di interfacce con <code>Conta.action</code>, poi provate server e client.</p>
+</section>
+
+<!-- ================================================================== -->
+<section>
   <span class="sec-no">Riferimento</span>
   <h2>Se qualcosa non funziona</h2>
   <table>
@@ -724,8 +825,13 @@ colcon build</pre>
 │   └── wallpaper.png           lo sfondo della scrivania, sostituibile
 ├── guida/                      questo documento
 ├── template/
-│   ├── publisher_template.py   modello di nodo che pubblica
-│   └── subscriber_template.py  modello di nodo che ascolta
+│   ├── publisher_template.py        modello di nodo che pubblica
+│   ├── subscriber_template.py       modello di nodo che ascolta
+│   ├── service_server_template.py   modello di service, lato server
+│   ├── service_client_template.py   modello di service, lato client
+│   ├── action_server_template.py    modello di action, lato server
+│   ├── action_client_template.py    modello di action, lato client
+│   └── Conta.action                 l'action di esempio dei due modelli
 ├── tools/
 │   └── heartbeat_host.py       battito fuori da Docker, per la diagnosi dei blocchi
 └── ws/src/futbot/
